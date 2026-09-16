@@ -1,0 +1,162 @@
+// Part of the APK.audio project — http://APK.audio — made by Anthony Kuzub
+// MIT Licence. Free, for everyone, for ever. Full text in LICENSE at the root.
+//! `apkaudio-playstation` — the bare-metal agent, as its own process.
+//!
+//! # It is a roster entry, not a thread inside the orchestrator
+//!
+//! It began as two `std::thread::spawn` calls in
+//! `orchestrator/src/workers/discovery.rs`, beside Cast and AirPlay, and it is
+//! not one any more. Those two spawns were removed in the same change that
+//! added this file, and that is deliberate rather than tidying: **both cannot
+//! run**. The browse loop writes retained topics keyed on the console's host-id
+//! and the control bridge acts on `Control/Wake`, so a second copy would publish
+//! every retained field twice and send a second `WAKEUP` for one press of one
+//! button. One publisher per topic tree is the rule that makes a retained value
+//! mean anything.
+//!
+//! Being its own process buys what the roster's `$comment` describes: the agent
+//! can be switched off on one box with `APK_AGENT_PLAYSTATION=off` without a
+//! second image, it restarts on its own when it dies, and it cannot take the
+//! orchestrator down with it. A games console is exactly the kind of device that
+//! is unplugged, moved to Wi-Fi, or replaced.
+//!
+//! # The broker, and the one thing that does not arrive on argv
+//!
+//! `--broker` / `--broker-port` read `MQTT_HOST` / `MQTT_PORT` through clap's
+//! `env =`, which is the shape `agents.json` calls `"kind": "environment"` and
+//! the shape every Rust agent in this repository uses.
+//!
+//! The wake credential is **not** a flag and must never become one. It is read
+//! from the environment inside [`apkaudio_playstation::control::credential_for`]
+//! because argv is world-readable out of `/proc` on this machine: a credential
+//! passed as `--credential` is visible to every process on the box for as long
+//! as this one runs. `--hosts` is on argv precisely because it is not a secret.
+//!
+//! # `--once`
+//!
+//! One sweep, printed, exit — no broker, no publish, nothing retained. It is the
+//! diagnostic to reach for when the question is "can this machine see the
+//! console at all", and it answers it without needing a bus to be up.
+
+use std::time::Duration;
+
+use apkaudio_contracts::agent_state::{agent_topic, AGENT_LEAF_STATE};
+use apkaudio_playstation::{
+    attributes, configured_targets, control, ddp::Power, probe::Probe, run_browse_agent,
+    status, Telemetry, DEVICE_KEYS,
+};
+use clap::Parser;
+
+/// The protocol name this agent files itself under, on every topic it owns.
+const PROTO: &str = "playstation";
+
+#[derive(Parser)]
+#[command(name = "apkaudio-playstation")]
+#[command(about = "PlayStation (PS5/PS4) discovery, state and power over the Device Discovery Protocol")]
+struct Cli {
+    /// MQTT broker host.
+    #[arg(long, env = "MQTT_HOST", default_value = "127.0.0.1")]
+    broker: String,
+
+    /// MQTT broker port.
+    #[arg(long, env = "MQTT_PORT", default_value_t = 1883)]
+    broker_port: u16,
+
+    /// Addresses to sweep: `44.44.44.157`, `44.44.44.0/24`, or a comma
+    /// separated mix. Unset, the /24 this host is on.
+    #[arg(long, env = "APK_PLAYSTATION_HOSTS")]
+    hosts: Option<String>,
+
+    /// Sweep once, print what answered, and exit. Touches no broker.
+    #[arg(long)]
+    once: bool,
+}
+
+fn main() {
+    let cli = Cli::parse();
+
+    if cli.once {
+        std::process::exit(sweep_once(cli.hosts.as_deref()));
+    }
+
+    // The control bridge on its own thread; the browse loop owns this one.
+    // Neither returns, and if either does the supervisor's `restart: always`
+    // is what puts the agent back rather than a retry loop written here.
+    let (ctl_broker, ctl_port) = (cli.broker.clone(), cli.broker_port);
+    std::thread::spawn(move || {
+        control::run_control_agent(&ctl_broker, ctl_port);
+    });
+
+    run_browse_agent(&cli.broker, cli.broker_port, cli.hosts.as_deref());
+}
+
+/// The `--once` diagnostic: sweep, print every field, exit.
+///
+/// Returns the process exit code — non-zero when nothing answered, so a shell
+/// or a health check can act on it without parsing the text.
+fn sweep_once(hosts: Option<&str>) -> i32 {
+    let targets = configured_targets(hosts);
+    if targets.is_empty() {
+        eprintln!("no address to sweep — is there an IPv4 route on this host?");
+        return 2;
+    }
+    let probe = match Probe::bind() {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("could not bind a UDP socket: {e}");
+            return 2;
+        }
+    };
+
+    println!("sweeping {} address(es) …", targets.len());
+    let found = probe.sweep(&targets, Duration::from_secs(3));
+    if found.is_empty() {
+        println!("no console answered");
+        return 1;
+    }
+
+    let vendors = apkaudio_maclookup::MacVendors::start();
+    for console in &found {
+        // A swept reply carries no round-trip time, on purpose — see
+        // `probe::Found::rtt_ms`. So ask this one console once more, alone, and
+        // the diagnostic prints the same complete row the poll loop publishes
+        // instead of a dash the reader has to know how to interpret.
+        let mut console = console.clone();
+        if let Some((_, rtt_ms)) =
+            probe.interrogate(console.address, console.family, Duration::from_millis(600))
+        {
+            console.rtt_ms = Some(rtt_ms);
+        }
+        let console = &console;
+        // Awake consoles get the same two probes the poll loop uses, so `--once`
+        // shows exactly what would be published rather than a reduced view.
+        let telemetry = if console.response.power == Power::Ready {
+            Telemetry {
+                remote_play: status::remote_play(console.address, Duration::from_secs(2)),
+                spotify: status::spotify(console.address, Duration::from_secs(2)),
+            }
+        } else {
+            Telemetry::default()
+        };
+        let mac = console
+            .response
+            .host_id()
+            .and_then(apkaudio_playstation::ddp::mac_from_host_id);
+        let vendor = mac.as_deref().and_then(|m| vendors.blocking_vendor(m));
+
+        println!("\n{}", console.address);
+        let values = attributes(console, vendor.as_deref(), 0, true, &telemetry);
+        for (field, value) in DEVICE_KEYS.iter().zip(values) {
+            println!("  {field:<22} {value}");
+        }
+    }
+    0
+}
+
+/// The topic this agent's own liveness is published on.
+///
+/// Exposed as a function rather than inlined so the name is stated once and the
+/// `LastWill` in the browse loop and any future reader agree on it.
+pub fn state_topic() -> Option<String> {
+    agent_topic(PROTO, AGENT_LEAF_STATE).ok()
+}

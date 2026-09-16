@@ -1,0 +1,12 @@
+{
+  "_note": {
+    "_": "This key is not a family. Keys beginning with _ are notes.",
+    "one_crate_one_gui": "This manifest declares only the families whose panels sit beside it, in this crate's gui/. The orchestrator merges every crate gui/manifest.json with Instruments:VISA/manifest.json into one table keyed by device type, so a family is declared exactly once, in the crate that speaks its protocol.",
+    "tree_names_the_display": "'tree' names the frame tree these consoles land in, and it is the only key here the console path is built from. 7_Device_Consoles because a discovered console is not bench equipment.",
+    "no_tab_key_and_why": "There is deliberately no 'tab'. In 7_Device_Consoles the placement is FLAT -- instruments/mod.rs builds `(CONSOLE_TREE, slug)` and only reaches for `tab` in the `home != CONSOLE_TREE` branch, which is the VISA bench types. So a console-tree family's 'tab' is read by nothing: instruments_tests.rs:240 states the flatness outright ('the device is tier 1, with no 7_Google_Cast above it'), and the build line confirms it -- 7_Device_Consoles/Test_playstation_10-0-0-9, with no tab folder between. This family briefly declared '9_PlayStation', which was both unread AND a duplicate of Discovery:printers' '9_Printers'. Two families claiming one number is exactly the dead-config-the-display-believes defect the workspace Cargo.toml was written against, so the key is gone rather than renumbered. appletv, chromecast and printers still carry theirs; they are equally unread.",
+    "where_it_lands": "APK.audio/System/Protocols/playstation/Device/<host-id>/ feeds the panel; the console itself is stamped flat at 7_Device_Consoles/<device-slug>/playstation.json, beside the Apple TV and the Cast devices."
+  },
+  "playstation": {
+    "tree": "7_Device_Consoles"
+  }
+}

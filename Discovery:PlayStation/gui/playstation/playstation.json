@@ -1,0 +1,662 @@
+{
+  "PlayStation_Console": {
+    "type": "OcaBin",
+    "id": "50.100.20.3",
+    "geometry": {
+      "anchor": "NSEW"
+    },
+    "behavior": {
+      "overflow_ns": "auto",
+      "overflow_ew": "auto",
+      "fluid_ew": true
+    },
+    "description": {
+      "En": "PlayStation — ${model}",
+      "Fr": "PlayStation — ${model}",
+      "De": "PlayStation — ${model}",
+      "Es": "PlayStation — ${model}"
+    },
+    "blocks": {
+      "Identity": {
+        "type": "OcaBlock",
+        "description": {
+          "En": "Console",
+          "Fr": "Identité",
+          "De": "Identität",
+          "Es": "Identidad",
+          "show_label": true
+        },
+        "layout_columns": 2,
+        "layout": {
+          "pady": 4,
+          "sticky": "nsew"
+        },
+        "fields": {
+          "device": {
+            "type": "_TextInput",
+            "label": {
+              "En": "Name",
+              "Fr": "Name",
+              "De": "Name",
+              "Es": "Name"
+            },
+            "value_default": "---",
+            "device_state": "device",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          },
+          "model": {
+            "type": "_TextInput",
+            "label": {
+              "En": "Model",
+              "Fr": "Model",
+              "De": "Model",
+              "Es": "Model"
+            },
+            "value_default": "---",
+            "device_state": "model",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          },
+          "host_type": {
+            "type": "_TextInput",
+            "label": {
+              "En": "Type",
+              "Fr": "Type",
+              "De": "Type",
+              "Es": "Type"
+            },
+            "value_default": "---",
+            "device_state": "host_type",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          },
+          "host_id": {
+            "type": "_TextInput",
+            "label": {
+              "En": "Host ID",
+              "Fr": "Host ID",
+              "De": "Host ID",
+              "Es": "Host ID"
+            },
+            "value_default": "---",
+            "device_state": "host_id",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          },
+          "mac": {
+            "type": "_TextInput",
+            "label": {
+              "En": "MAC",
+              "Fr": "MAC",
+              "De": "MAC",
+              "Es": "MAC"
+            },
+            "value_default": "---",
+            "device_state": "mac",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          },
+          "vendor": {
+            "type": "_TextInput",
+            "label": {
+              "En": "Vendor",
+              "Fr": "Vendor",
+              "De": "Vendor",
+              "Es": "Vendor"
+            },
+            "value_default": "---",
+            "device_state": "vendor",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          },
+          "address": {
+            "type": "_TextInput",
+            "label": {
+              "En": "Address",
+              "Fr": "Address",
+              "De": "Address",
+              "Es": "Address"
+            },
+            "value_default": "---",
+            "device_state": "address",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          },
+          "firmware": {
+            "type": "_TextInput",
+            "label": {
+              "En": "Firmware",
+              "Fr": "Firmware",
+              "De": "Firmware",
+              "Es": "Firmware"
+            },
+            "value_default": "---",
+            "device_state": "firmware",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          },
+          "request_port": {
+            "type": "_TextInput",
+            "label": {
+              "En": "Request port",
+              "Fr": "Request port",
+              "De": "Request port",
+              "Es": "Request port"
+            },
+            "value_default": "---",
+            "device_state": "request_port",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          },
+          "protocol_version": {
+            "type": "_TextInput",
+            "label": {
+              "En": "DDP version",
+              "Fr": "DDP version",
+              "De": "DDP version",
+              "Es": "DDP version"
+            },
+            "value_default": "---",
+            "device_state": "protocol_version",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          },
+          "status": {
+            "type": "_SmartLight",
+            "label": {
+              "En": "Status",
+              "Fr": "Status",
+              "De": "Status",
+              "Es": "Status"
+            },
+            "value_default": "unknown",
+            "device_state": "status",
+            "notes": "A state, not a string: contracts/tokens/state.json decides the colour a _SmartLight draws. Every other field on this panel is a read-only _TextInput because a string is all it is.",
+            "layout": {
+              "width": "100%"
+            }
+          },
+          "last_online": {
+            "type": "_TextInput",
+            "label": {
+              "En": "Last seen",
+              "Fr": "Last seen",
+              "De": "Last seen",
+              "Es": "Last seen"
+            },
+            "value_default": "---",
+            "device_state": "last_online",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          }
+        }
+      },
+      "State": {
+        "type": "OcaBlock",
+        "description": {
+          "En": "State",
+          "Fr": "État",
+          "De": "Zustand",
+          "Es": "Estado",
+          "show_label": true
+        },
+        "layout_columns": 2,
+        "layout": {
+          "pady": 4,
+          "sticky": "nsew"
+        },
+        "fields": {
+          "power": {
+            "type": "_TextInput",
+            "label": {
+              "En": "Power",
+              "Fr": "Power",
+              "De": "Power",
+              "Es": "Power"
+            },
+            "value_default": "---",
+            "device_state": "power",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          },
+          "rtt_ms": {
+            "type": "_TextInput",
+            "label": {
+              "En": "Response (ms)",
+              "Fr": "Response (ms)",
+              "De": "Response (ms)",
+              "Es": "Response (ms)"
+            },
+            "value_default": "---",
+            "device_state": "rtt_ms",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          },
+          "running_app": {
+            "type": "_TextInput",
+            "label": {
+              "En": "Running",
+              "Fr": "Running",
+              "De": "Running",
+              "Es": "Running"
+            },
+            "value_default": "---",
+            "device_state": "running_app",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          },
+          "running_app_id": {
+            "type": "_TextInput",
+            "label": {
+              "En": "Title ID",
+              "Fr": "Title ID",
+              "De": "Title ID",
+              "Es": "Title ID"
+            },
+            "value_default": "---",
+            "device_state": "running_app_id",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          }
+        }
+      },
+      "RemotePlay": {
+        "type": "OcaBlock",
+        "description": {
+          "En": "Remote Play",
+          "Fr": "Remote Play",
+          "De": "Remote Play",
+          "Es": "Remote Play",
+          "show_label": true
+        },
+        "layout_columns": 3,
+        "layout": {
+          "pady": 4,
+          "sticky": "nsew"
+        },
+        "fields": {
+          "remote_play": {
+            "type": "_TextInput",
+            "label": {
+              "En": "Port",
+              "Fr": "Port",
+              "De": "Port",
+              "Es": "Port"
+            },
+            "value_default": "---",
+            "device_state": "remote_play",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          },
+          "rp_version": {
+            "type": "_TextInput",
+            "label": {
+              "En": "RP version",
+              "Fr": "RP version",
+              "De": "RP version",
+              "Es": "RP version"
+            },
+            "value_default": "---",
+            "device_state": "rp_version",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          },
+          "rp_reason": {
+            "type": "_TextInput",
+            "label": {
+              "En": "Refusal code",
+              "Fr": "Refusal code",
+              "De": "Refusal code",
+              "Es": "Refusal code"
+            },
+            "value_default": "---",
+            "device_state": "rp_reason",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          }
+        }
+      },
+      "Spotify": {
+        "type": "OcaBlock",
+        "description": {
+          "En": "Spotify Connect",
+          "Fr": "Spotify Connect",
+          "De": "Spotify Connect",
+          "Es": "Spotify Connect",
+          "show_label": true
+        },
+        "layout_columns": 3,
+        "layout": {
+          "pady": 4,
+          "sticky": "nsew"
+        },
+        "fields": {
+          "spotify_api": {
+            "type": "_TextInput",
+            "label": {
+              "En": "API",
+              "Fr": "API",
+              "De": "API",
+              "Es": "API"
+            },
+            "value_default": "---",
+            "device_state": "spotify_api",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          },
+          "spotify_availability": {
+            "type": "_TextInput",
+            "label": {
+              "En": "App",
+              "Fr": "App",
+              "De": "App",
+              "Es": "App"
+            },
+            "value_default": "---",
+            "device_state": "spotify_availability",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          },
+          "spotify_signed_in": {
+            "type": "_TextInput",
+            "label": {
+              "En": "Signed in",
+              "Fr": "Signed in",
+              "De": "Signed in",
+              "Es": "Signed in"
+            },
+            "value_default": "---",
+            "device_state": "spotify_signed_in",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          },
+          "spotify_device_type": {
+            "type": "_TextInput",
+            "label": {
+              "En": "Device type",
+              "Fr": "Device type",
+              "De": "Device type",
+              "Es": "Device type"
+            },
+            "value_default": "---",
+            "device_state": "spotify_device_type",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          },
+          "spotify_brand": {
+            "type": "_TextInput",
+            "label": {
+              "En": "Brand",
+              "Fr": "Brand",
+              "De": "Brand",
+              "Es": "Brand"
+            },
+            "value_default": "---",
+            "device_state": "spotify_brand",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          },
+          "spotify_model": {
+            "type": "_TextInput",
+            "label": {
+              "En": "Model",
+              "Fr": "Model",
+              "De": "Model",
+              "Es": "Model"
+            },
+            "value_default": "---",
+            "device_state": "spotify_model",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          },
+          "spotify_version": {
+            "type": "_TextInput",
+            "label": {
+              "En": "Connect version",
+              "Fr": "Connect version",
+              "De": "Connect version",
+              "Es": "Connect version"
+            },
+            "value_default": "---",
+            "device_state": "spotify_version",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          },
+          "spotify_device_id": {
+            "type": "_TextInput",
+            "label": {
+              "En": "Device ID",
+              "Fr": "Device ID",
+              "De": "Device ID",
+              "Es": "Device ID"
+            },
+            "value_default": "---",
+            "device_state": "spotify_device_id",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          }
+        }
+      },
+      "Power": {
+        "type": "OcaBlock",
+        "description": {
+          "En": "Power",
+          "Fr": "Alimentation",
+          "De": "Ein/Aus",
+          "Es": "Encendido",
+          "show_label": true
+        },
+        "layout_columns": 4,
+        "layout": {
+          "pady": 4,
+          "sticky": "n"
+        },
+        "fields": {
+          "registered": {
+            "type": "_TextInput",
+            "label": {
+              "En": "Registered",
+              "Fr": "Registered",
+              "De": "Registered",
+              "Es": "Registered"
+            },
+            "value_default": "---",
+            "device_state": "registered",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          },
+          "wake": {
+            "type": "_HighVisButton",
+            "device_control": "Wake",
+            "geometry": {
+              "width": 90,
+              "height": 36,
+              "corner_radius": 6
+            },
+            "cosmetics": {
+              "shape": "rect"
+            },
+            "style": {
+              "active": {
+                "text_color": "#3DDC4A",
+                "rim_color": "#FF9900",
+                "inner_bg_color": "#222222",
+                "glow_intensity": 8
+              },
+              "inactive": {
+                "text_color": "#999999",
+                "rim_color": "#555555",
+                "inner_bg_color": "#2a2a2a",
+                "glow_intensity": 0
+              }
+            },
+            "interaction": {
+              "options": {
+                "ON": {
+                  "label": {
+                    "active": {
+                      "text": "WAKE"
+                    }
+                  },
+                  "selected": false
+                },
+                "OFF": {
+                  "label": {
+                    "inactive": {
+                      "text": "WAKE"
+                    }
+                  },
+                  "selected": true
+                }
+              }
+            }
+          },
+          "launch": {
+            "type": "_HighVisButton",
+            "device_control": "Launch",
+            "geometry": {
+              "width": 90,
+              "height": 36,
+              "corner_radius": 6
+            },
+            "cosmetics": {
+              "shape": "rect"
+            },
+            "style": {
+              "active": {
+                "text_color": "#3DDC4A",
+                "rim_color": "#FF9900",
+                "inner_bg_color": "#222222",
+                "glow_intensity": 8
+              },
+              "inactive": {
+                "text_color": "#999999",
+                "rim_color": "#555555",
+                "inner_bg_color": "#2a2a2a",
+                "glow_intensity": 0
+              }
+            },
+            "interaction": {
+              "options": {
+                "ON": {
+                  "label": {
+                    "active": {
+                      "text": "LAUNCH"
+                    }
+                  },
+                  "selected": false
+                },
+                "OFF": {
+                  "label": {
+                    "inactive": {
+                      "text": "LAUNCH"
+                    }
+                  },
+                  "selected": true
+                }
+              }
+            }
+          },
+          "last_command": {
+            "type": "_TextInput",
+            "label": {
+              "En": "Last command",
+              "Fr": "Last command",
+              "De": "Last command",
+              "Es": "Last command"
+            },
+            "value_default": "---",
+            "device_state": "last_command",
+            "read_only": true,
+            "layout": {
+              "width": "100%",
+              "font": 13
+            }
+          }
+        }
+      }
+    }
+  }
+}

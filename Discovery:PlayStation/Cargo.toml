@@ -1,0 +1,52 @@
+[package]
+name = "apkaudio-playstation"
+version = "0.1.0"
+edition.workspace = true
+
+# Discovery AND control, in the pattern the Cast crate set. `ddp` is the wire
+# format — HTTP-shaped datagrams on UDP 9302 — `probe` is the socket work, and
+# `control` bridges the panel's topics to it. They are separate modules because
+# they fail differently: a sweep that finds nothing is a normal Tuesday, and a
+# wake that is refused is a credential somebody has to go and fetch.
+[dependencies]
+apkaudio-contracts = { path = "../../../../contracts/rust" }
+rumqttc = "0.24"
+
+# The console's `host-id` IS its MAC — measured, see `ddp`. So the OUI in it
+# says who built the box without a single extra packet, and "Sony Interactive
+# Entertainment" is read from IEEE's register rather than hardcoded from the
+# fact that this is a PlayStation.
+apkaudio-maclookup = { path = "../../../../SRC/PLUGINS/PLUGIN:protocol:MAC_LOOKUP" }
+
+# For the Spotify Connect `getInfo` body, and nothing else. No HTTP client
+# beside it: the interesting half of the Remote Play answer is a header on a
+# 403, which most clients treat as an error rather than a document, so `status`
+# hand-rolls one small GET and both surfaces share it.
+serde_json = "1"
+
+# The house CLI crate — orchestrator, heartbeat, komand and netgear all derive
+# their arguments the same way, and `agents.json` depends on the `env =`
+# behaviour: the roster tells a Rust agent where the bus is by setting
+# MQTT_HOST/MQTT_PORT, never by adding a flag.
+clap = { version = "4.5", features = ["derive", "env"] }
+
+# No mdns-sd, unlike every other Discovery: crate here, and the reason is
+# measured rather than assumed. A RESTING console advertises nothing and answers
+# no SSDP. AWAKE, it advertises exactly one service — `_spotify-connect._tcp` —
+# whose type, instance and TXT all say Spotify and never PlayStation, and which
+# vanishes again when it rests. A browse library would find this console only
+# while it is switched on and could not say what it had found, so discovery does
+# not depend on that record existing; `src/status.rs` only uses the port it
+# points at, once DDP has already identified the console.
+
+[lib]
+name = "apkaudio_playstation"
+path = "../../../../PLUGINS/PLUGIN:vendors:VENDORS/Sony/Discovery:PlayStation/src/lib.rs"
+
+# The bare-metal agent. A roster entry in `agents.json` starts THIS, and the
+# orchestrator no longer spawns the library in-process — two copies would
+# publish every retained topic twice and send two WAKEUPs for one button press.
+# `src/main.rs` says so at the top.
+[[bin]]
+name = "apkaudio-playstation"
+path = "../../../../PLUGINS/PLUGIN:vendors:VENDORS/Sony/Discovery:PlayStation/src/main.rs"
