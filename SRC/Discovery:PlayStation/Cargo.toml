@@ -11,6 +11,10 @@ workspace = "../../../APK:plugins:Build/SRC"
 # wake that is refused is a credential somebody has to go and fetch.
 [dependencies]
 apkaudio-contracts = { path = "../../../APK:BareMetal/SRC/contracts/rust" }
+# Presence only (PLAN-3318.01): the one status tracker every discovery plugin
+# reports through. This agent is not built on the runner's `serve`, so it
+# starts the tracker itself in `src/main.rs`.
+apk-plugin-runner = { path = "../../../APK:plugins:Build/SRC/RUNNER" }
 rumqttc = "0.24"
 
 # The console's `host-id` IS its MAC — measured, see `ddp`. So the OUI in it

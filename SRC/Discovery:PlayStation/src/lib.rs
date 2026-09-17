@@ -74,7 +74,7 @@ use std::collections::HashMap;
 use std::net::Ipv4Addr;
 use std::time::{Duration, Instant};
 
-use apkaudio_contracts::device_publish::{Register, Sighting};
+use apkaudio_contracts::device_publish::Sighting;
 use apkaudio_contracts::device_record::DeviceRecordStatus;
 use apkaudio_contracts::presence;
 use apkaudio_contracts::topics::sanitize_segment;
@@ -168,13 +168,6 @@ pub fn decode_model(host_type: &str) -> String {
         "" => "PlayStation".to_string(),
         other => other.to_string(),
     }
-}
-
-fn now_ms() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis() as i64)
-        .unwrap_or(0)
 }
 
 fn now_secs() -> u64 {
@@ -320,7 +313,8 @@ pub fn run_browse_agent(mqtt_host: &str, mqtt_port: u16, hosts: Option<&str>) {
     let mut known: HashMap<Ipv4Addr, Known> = HashMap::new();
     let mut published: HashMap<String, String> = HashMap::new();
     let mut arrived = presence::Presence::new();
-    let mut discovered = Register::new();
+    // The consoles as presence (PLAN-3318.01), through
+    // `apk_plugin_runner::presence`: sighted on every poll that reaches them.
     let mut last_sweep: Option<Instant> = None;
 
     loop {
@@ -438,7 +432,7 @@ pub fn run_browse_agent(mqtt_host: &str, mqtt_port: u16, hosts: Option<&str>) {
                 );
             }
 
-            // The same console as a DeviceRecord, for the registry side.
+            // The same console as presence, for the registry side.
             //
             // Identity is `host-id` — the MAC — and never the address or the
             // name. DHCP owns the address and an operator owns the name; the
@@ -471,17 +465,11 @@ pub fn run_browse_agent(mqtt_host: &str, mqtt_port: u16, hosts: Option<&str>) {
                 entry.last.address,
                 if reachable { response.power.label() } else { "unreachable".to_string() }
             ));
-            match discovered.observe(&sighting, now_ms()) {
-                Ok(Some(publication)) => {
-                    let _ = mqtt_client.publish(
-                        publication.topic,
-                        rumqttc::QoS::AtLeastOnce,
-                        true,
-                        publication.payload.into_bytes(),
-                    );
-                }
-                Ok(None) => {}
-                Err(e) => eprintln!("   ⚠️  [PLAYSTATION] {host_id} not published as a DeviceRecord: {e}"),
+            // A console that stopped answering is not a sighting — three misses
+            // is `unresponsive` above, and the tracker's clock (`config.ini`)
+            // says it offline from the last poll that reached it.
+            if reachable {
+                apk_plugin_runner::presence::seen(&sighting, Some(&prefix));
             }
 
             // Only when it is news. A console sitting in rest mode says the same

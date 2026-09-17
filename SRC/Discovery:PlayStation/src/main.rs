@@ -79,6 +79,14 @@ fn main() {
         std::process::exit(sweep_once(cli.hosts.as_deref()));
     }
 
+    // Presence (PLAN-3318.01). Not built on `apk_plugin_runner::serve`, so the
+    // tracker is started here, from the same compiled-in `config.ini` the
+    // runner would have read — before the browse loop's first sighting.
+    let config = apk_plugin_runner::ini_to_json(include_str!("../config.ini"));
+    if let Some((protocols, after)) = apk_plugin_runner::presence::settings_from_config(&config, PROTO) {
+        apk_plugin_runner::presence::start(PROTO, &cli.broker, cli.broker_port, protocols, after);
+    }
+
     // The control bridge on its own thread; the browse loop owns this one.
     // Neither returns, and if either does the supervisor's `restart: always`
     // is what puts the agent back rather than a retry loop written here.
