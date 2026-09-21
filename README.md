@@ -4,7 +4,7 @@ PlayStation discovery, power state and wake, one container.
 
 | | |
 |---|---|
-| **Recipe** | `Docker/docker-compose.yml` — no Dockerfile: it runs a binary from the shared plugin image built by `APK:plugins:Build` |
+| **Recipe** | `Docker/docker-compose.yml` — no Dockerfile: it runs a binary from the shared plugin image built by `APK:discovery` |
 | **Source** | `SRC/` (this repository — https://github.com/LikeDotAudio/APK.plugin.vendors.PLAYSTATION.git) — crate `SRC/Discovery:PlayStation`, bin `apkaudio-playstation`, its own `main` — audit §10.4 exception; built by the shared plugin image |
 | **Profile** | `vendors` |
 | **Talks to** | the broker only |
