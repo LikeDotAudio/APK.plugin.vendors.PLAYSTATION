@@ -72,6 +72,15 @@ struct Cli {
     once: bool,
 }
 
+/// ON THE PLUGIN RUNNER since PLAN-3316.01 step 7. The runner owns what every
+/// plugin has — the retained `config`, the `incoming/state` will, the
+/// `incoming/api` self-description, the self test (`apkaudio_playstation::
+/// self_test`, which is what let the orchestrator's `REGISTRY` drop
+/// `playstation`) and the presence tracker, which it starts from this crate's
+/// `config.ini` exactly as this function used to by hand. The browse loop and
+/// the control bridge are its two agents; either returning ends the process and
+/// the container's restart policy puts it back, as before. The broker is the
+/// runner's `MQTT_HOST`/`MQTT_PORT` — the same variables `--broker` read.
 fn main() {
     let cli = Cli::parse();
 
@@ -79,23 +88,24 @@ fn main() {
         std::process::exit(sweep_once(cli.hosts.as_deref()));
     }
 
-    // Presence (PLAN-3318.01). Not built on `apk_plugin_runner::serve`, so the
-    // tracker is started here, from the same compiled-in `config.ini` the
-    // runner would have read — before the browse loop's first sighting.
-    let config = apk_plugin_runner::ini_to_json(include_str!("../config.ini"));
-    if let Some((protocols, after)) = apk_plugin_runner::presence::settings_from_config(&config, PROTO) {
-        apk_plugin_runner::presence::start(PROTO, &cli.broker, cli.broker_port, protocols, after);
-    }
-
-    // The control bridge on its own thread; the browse loop owns this one.
-    // Neither returns, and if either does the supervisor's `restart: always`
-    // is what puts the agent back rather than a retry loop written here.
-    let (ctl_broker, ctl_port) = (cli.broker.clone(), cli.broker_port);
-    std::thread::spawn(move || {
-        control::run_control_agent(&ctl_broker, ctl_port);
-    });
-
-    run_browse_agent(&cli.broker, cli.broker_port, cli.hosts.as_deref());
+    let hosts = cli.hosts.clone();
+    apk_plugin_runner::serve(
+        apk_plugin_runner::Plugin {
+            token: PROTO,
+            config_ini: include_str!("../config.ini"),
+            self_test: apkaudio_playstation::self_test::self_test_json,
+        },
+        vec![
+            (
+                "run_browse_agent",
+                Box::new(move |host: String, port: u16| run_browse_agent(&host, port, hosts.as_deref())),
+            ),
+            (
+                "run_control_agent",
+                Box::new(|host: String, port: u16| control::run_control_agent(&host, port)),
+            ),
+        ],
+    )
 }
 
 /// The `--once` diagnostic: sweep, print every field, exit.
