@@ -83,6 +83,8 @@ struct Cli {
 /// the container's restart policy puts it back, as before. The broker is the
 /// runner's `MQTT_HOST`/`MQTT_PORT` — the same variables `--broker` read.
 fn main() {
+    // This crate's own name and version into `incoming/api` (PLAN-3407.01).
+    apk_plugin_runner::stamp!();
     let cli = Cli::parse();
 
     if cli.once {
