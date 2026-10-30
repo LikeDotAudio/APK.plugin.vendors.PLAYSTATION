@@ -19,6 +19,12 @@ services:
       file: "../../../DISCOVERY.Engine/Docker/plugin-base.yml"
       service: plugin-host
     container_name: Plugin-PLAYSTATION
+    # WHAT THIS IS, said by the container itself (PLAN-3409.01): DockTor reads
+    # these with docker inspect, so its purpose and endpoint panes keep no list.
+    labels:
+      audio.apk.purpose: "PlayStation discovery, power state and wake"
+      audio.apk.purpose.what: "apkaudio-playstation, finding PlayStations on the LAN, reporting whether each is on or in rest mode, and waking one on request over the bus."
+      audio.apk.purpose.why: "Without it a PlayStation in the room is neither visible nor wakeable from the bench."
     command: ["apkaudio-playstation"]
     profiles: [vendors]
     environment:
