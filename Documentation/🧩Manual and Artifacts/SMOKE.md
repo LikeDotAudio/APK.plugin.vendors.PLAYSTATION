@@ -4,13 +4,13 @@ Is `PLUGIN.PLAYSTATION` deployed? Written by `.apk.scripts/smoke.py` from the mo
 
 ← [Wiki home](../README.md)
 
-**❌ FAIL** — 1/2 checks, since 2026-10-30 12:51 EDT
+**✅ PASS** — 2/2 checks, since 2026-10-30 14:35 EDT
 
 | Check | Target | Result | Detail |
 |---|---|---|---|
 | pushed | [APK.plugin.vendors.PLAYSTATION](https://github.com/LikeDotAudio/APK.plugin.vendors.PLAYSTATION.git) | ✅ | HEAD is on origin |
-| container | `Plugin-PLAYSTATION` | ❌ | exited, unhealthy |
+| container | `Plugin-PLAYSTATION` | ✅ | running, healthy |
 
 Re-run: `python3 .apk.scripts/smoke.py PODS/POD.THICK/PLUGINS/PLUGIN.PLAYSTATION`
 
-<!-- smoke:sig 1fcb3529e162 since 2026-10-30 12:51 EDT -->
+<!-- smoke:sig f56309440883 since 2026-10-30 14:35 EDT -->
