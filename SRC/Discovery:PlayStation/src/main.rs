@@ -2,7 +2,7 @@
 // MIT Licence. Free, for everyone, for ever. Full text in LICENSE at the root.
 //! `apkaudio-playstation` — the bare-metal agent, as its own process.
 //!
-//! # It is a roster entry, not a thread inside the orchestrator
+//! # Its own container, not a thread inside the orchestrator
 //!
 //! It began as two `std::thread::spawn` calls in
 //! `orchestrator/src/workers/discovery.rs`, beside Cast and AirPlay, and it is
@@ -14,17 +14,18 @@
 //! button. One publisher per topic tree is the rule that makes a retained value
 //! mean anything.
 //!
-//! Being its own process buys what the roster's `$comment` describes: the agent
-//! can be switched off on one box with `APK_AGENT_PLAYSTATION=off` without a
-//! second image, it restarts on its own when it dies, and it cannot take the
-//! orchestrator down with it. A games console is exactly the kind of device that
-//! is unplugged, moved to Wi-Fi, or replaced.
+//! It runs under `apk_plugin_runner::serve` in the container `Plugin-PLAYSTATION`
+//! (`Docker/docker-compose.yml`, compose profile `vendors`). Being its own
+//! process buys this: a node that does not declare the `vendors` role simply
+//! never starts it, the container's restart policy puts it back when it dies,
+//! and it cannot take the orchestrator down with it. A games console is exactly
+//! the kind of device that is unplugged, moved to Wi-Fi, or replaced.
 //!
 //! # The broker, and the one thing that does not arrive on argv
 //!
 //! `--broker` / `--broker-port` read `MQTT_HOST` / `MQTT_PORT` through clap's
-//! `env =`, which is the shape `agents.json` calls `"kind": "environment"` and
-//! the shape every Rust agent in this repository uses.
+//! `env =`; the compose base service (`plugin-base.yml`) sets both, and the
+//! runner resolves the same two variables for its own session.
 //!
 //! The wake credential is **not** a flag and must never become one. It is read
 //! from the environment inside [`apkaudio_playstation::control::credential_for`]

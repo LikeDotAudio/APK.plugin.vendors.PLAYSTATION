@@ -11,9 +11,9 @@ workspace = "../../../../DISCOVERY.Engine/SRC"
 # wake that is refused is a credential somebody has to go and fetch.
 [dependencies]
 apkaudio-contracts = { path = "../../../../NODE.BareMetal/SRC/contracts/rust" }
-# Presence only (PLAN-3318.01): the one status tracker every discovery plugin
-# reports through. This agent is not built on the runner's `serve`, so it
-# starts the tracker itself in `src/main.rs`.
+# The runner (PLAN-3316.01 step 7): `src/main.rs` hands it the browse loop and
+# the control bridge via `serve`, and it owns config, will, self test,
+# incoming/api and the presence tracker.
 apk-plugin-runner = { path = "../../../../DISCOVERY.Engine/SRC/RUNNER" }
 rumqttc = "0.24"
 
@@ -29,10 +29,9 @@ apkaudio-maclookup = { path = "../../../../LIBRARY/LIB.MAC_LOOKUP/SRC" }
 # hand-rolls one small GET and both surfaces share it.
 serde_json = "1"
 
-# The house CLI crate — orchestrator, heartbeat, komand and netgear all derive
-# their arguments the same way, and `agents.json` depends on the `env =`
-# behaviour: the roster tells a Rust agent where the bus is by setting
-# MQTT_HOST/MQTT_PORT, never by adding a flag.
+# The house CLI crate. `env =` matters: the compose base service tells the
+# container where the bus is by setting MQTT_HOST/MQTT_PORT, never by adding a
+# flag, and apk-plugin-runner reads the same two variables.
 clap = { version = "4.5", features = ["derive", "env"] }
 
 # No mdns-sd, unlike every other Discovery: crate here, and the reason is
@@ -48,8 +47,9 @@ clap = { version = "4.5", features = ["derive", "env"] }
 name = "apkaudio_playstation"
 path = "src/lib.rs"
 
-# The bare-metal agent. A roster entry in `agents.json` starts THIS, and the
-# orchestrator no longer spawns the library in-process — two copies would
+# The plugin binary: `Plugin-PLAYSTATION` runs THIS under apk-plugin-runner
+# (Docker/docker-compose.yml), and the orchestrator no longer spawns the library
+# in-process — two copies would
 # publish every retained topic twice and send two WAKEUPs for one button press.
 # `src/main.rs` says so at the top.
 [[bin]]

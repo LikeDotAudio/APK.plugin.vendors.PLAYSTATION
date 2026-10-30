@@ -184,11 +184,10 @@ fn now_secs() -> u64 {
 /// by the same DHCP server will be.
 ///
 /// The value arrives as an argument rather than being read from the environment
-/// here, because this crate's process is [`crate::main`] and the roster's rule is
-/// that the Rust binaries read the environment through clap `env =`. One reader,
-/// in `main.rs`, named on the flag that carries it — so `--hosts` on the command
-/// line and `APK_PLAYSTATION_HOSTS` in `agents.json` are the same knob rather
-/// than two that can disagree.
+/// here, because the Rust binaries read the environment through clap `env =`.
+/// One reader, in `main.rs`, named on the flag that carries it — so `--hosts` on
+/// the command line and `APK_PLAYSTATION_HOSTS` in `Docker/docker-compose.yml`
+/// are the same knob rather than two that can disagree.
 pub fn configured_targets(spec: Option<&str>) -> Vec<Ipv4Addr> {
     if let Some(spec) = spec.map(str::trim).filter(|s| !s.is_empty()) {
         let explicit = probe::parse_targets(spec);
