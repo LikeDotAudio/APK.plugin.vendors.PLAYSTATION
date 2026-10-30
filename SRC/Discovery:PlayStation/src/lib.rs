@@ -317,6 +317,11 @@ pub fn run_browse_agent(mqtt_host: &str, mqtt_port: u16, hosts: Option<&str>) {
     let mut last_sweep: Option<Instant> = None;
 
     loop {
+        // THE STALL WATCHDOG (LOOSE-plugins-playstation-printers-ptp). The loop
+        // turns every POLL_EVERY (a sweep adds a few seconds of listening), so
+        // a loop that wedges without returning is an exit the container
+        // restarts (APK_PLUGIN_STALL_SECS).
+        apk_plugin_runner::tick();
         let due_for_sweep = last_sweep.is_none_or(|t| t.elapsed() >= SWEEP_EVERY);
 
         if due_for_sweep {

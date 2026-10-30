@@ -25,5 +25,7 @@ rules live in the root: [Refusal over fabrication](../../../../../../Documentati
   (`src/lib.rs:428`), so a reader that ignores `power` and presence can see a stale console. Liveness
   is `power` (re-asked every 10 s, `unreachable` after three misses) and the runner's presence
   (`presence_inactive_after_s = 45`).
-* **Stall watchdog.** Neither agent calls `apk_plugin_runner::tick()`, so a loop that wedges without
-  returning is not detected; only an agent that returns is an exit.
+* **Stall watchdog.** `run_browse_agent` calls `apk_plugin_runner::tick()` every turn (every
+  `POLL_EVERY`, 10 s, plus a sweep's listening), so a wedged browse loop is an exit after
+  `APK_PLUGIN_STALL_SECS`. `run_control_agent` does not tick: it waits on the bus for commands,
+  and the runner's one tick clock would not tell its silence from a wedge.
