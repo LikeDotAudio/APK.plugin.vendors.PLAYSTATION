@@ -1,27 +1,25 @@
 [package]
 name = "apkaudio-playstation"
 version = "0.1.0"
-edition.workspace = true
-workspace = "../../../../DISCOVERY.Engine/SRC"
-
+edition = "2024"
 # Discovery AND control, in the pattern the Cast crate set. `ddp` is the wire
 # format — HTTP-shaped datagrams on UDP 9302 — `probe` is the socket work, and
 # `control` bridges the panel's topics to it. They are separate modules because
 # they fail differently: a sweep that finds nothing is a normal Tuesday, and a
 # wake that is refused is a credential somebody has to go and fetch.
 [dependencies]
-apkaudio-contracts = { path = "../../../../NODE.BareMetal/SRC/contracts/rust" }
+apkaudio-contracts = { git = "https://github.com/LikeDotAudio/APK.plugin.SDK", tag = "sdk-v0.1" }
 # The runner (PLAN-3316.01 step 7): `src/main.rs` hands it the browse loop and
 # the control bridge via `serve`, and it owns config, will, self test,
 # incoming/api and the presence tracker.
-apk-plugin-runner = { path = "../../../../DISCOVERY.Engine/SRC/RUNNER" }
+apk-plugin-runner = { git = "https://github.com/LikeDotAudio/APK.plugin.SDK", tag = "sdk-v0.1" }
 rumqttc = "0.24"
 
 # The console's `host-id` IS its MAC — measured, see `ddp`. So the OUI in it
 # says who built the box without a single extra packet, and "Sony Interactive
 # Entertainment" is read from IEEE's register rather than hardcoded from the
 # fact that this is a PlayStation.
-apkaudio-maclookup = { path = "../../../../LIBRARY/LIB.MAC_LOOKUP/SRC" }
+apkaudio-maclookup = { git = "https://github.com/LikeDotAudio/APK.plugin.protocol.MAC_LOOKUP", rev = "7ba39dd001fea80828ac310280fc3b4b5c180cb3" }
 
 # For the Spotify Connect `getInfo` body, and nothing else. No HTTP client
 # beside it: the interesting half of the Remote Play answer is a header on a
