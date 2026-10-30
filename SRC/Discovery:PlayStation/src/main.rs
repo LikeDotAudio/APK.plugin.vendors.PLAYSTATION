@@ -92,6 +92,9 @@ fn main() {
     }
 
     let hosts = cli.hosts.clone();
+    // Every console presents its own panel, retained at
+    // `APK.audio/System/Gui/Panels/playstation-<host-id>` (`device_depth: 1`).
+    apk_plugin_runner::panel!("playstation");
     apk_plugin_runner::serve(
         apk_plugin_runner::Plugin {
             token: PROTO,
