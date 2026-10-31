@@ -31,6 +31,7 @@ submodule by `.apk.scripts/deploy_all.py` at the APK.audio root.
 * No release artefact or version: the image is built locally on each node (`up -d --build`).
 * The Remote Play credential is provisioned by hand into the node's environment; nothing registers a
   console.
+- **Raw USB / LED controls need a DualSense on USB with hidraw access.** On 2026-10-31 the controller was on another machine (owner), and APK-Shop showed no Sony `054c` hidraw node. To prove it, plug a DualSense in by cable on the node running Plugin-PLAYSTATION, check the plugin can open its `/dev/hidrawN`, and drive the light bar. (Was roadmap loose end LOOSE-device-panel-gaps, PlayStation half; the Bluetooth half is in PLUGIN.BLUETOOTH's DELIVERY.)
 
 ## Delivered from the 2026-10-30 audit
 
