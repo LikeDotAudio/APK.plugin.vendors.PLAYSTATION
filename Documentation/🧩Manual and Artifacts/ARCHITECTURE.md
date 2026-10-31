@@ -22,15 +22,15 @@ container's environment and write a live `1` to `…/Device/<host-id>/Control/Wa
 
 | File | What |
 |---|---|
-| [`src/main.rs`](../../SRC/Discovery:PlayStation/src/main.rs) | `main`: clap args (`--broker`, `--hosts`, `--once`), then `apk_plugin_runner::serve` with two agents; `sweep_once` for `--once` |
-| [`src/lib.rs`](../../SRC/Discovery:PlayStation/src/lib.rs) | `run_browse_agent`: sweep + poll loop, `attributes` → the 28 `DEVICE_KEYS`, presence sightings |
-| [`src/control.rs`](../../SRC/Discovery:PlayStation/src/control.rs) | `run_control_agent`: subscribes `…/playstation/Device/#`, acts on `Control/<Verb>` |
-| [`src/ddp.rs`](../../SRC/Discovery:PlayStation/src/ddp.rs) | the Device Discovery Protocol wire format: `SRCH`, `WAKEUP`, `LAUNCH` datagrams and response parsing |
-| [`src/probe.rs`](../../SRC/Discovery:PlayStation/src/probe.rs) | the UDP socket work: `sweep`, `interrogate`, target parsing (`parse_targets`, `subnet_hosts`) |
-| [`src/status.rs`](../../SRC/Discovery:PlayStation/src/status.rs) | while awake: Remote Play's 403 on TCP 9295 and Spotify Connect `getInfo` on TCP 41800 |
-| [`src/self_test.rs`](../../SRC/Discovery:PlayStation/src/self_test.rs) | the self test the runner serves on `outgoing/selftest_run` |
-| [`config.ini`](../../SRC/Discovery:PlayStation/config.ini) | `[playstation]`: `enabled` and the presence pair; published retained by the runner |
-| [`gui/`](../../SRC/Discovery:PlayStation/gui/manifest.json) | the `playstation` console family and its panel, which the runner binds per console and retains at `APK.audio/System/Gui/Panels/playstation-<host-id>` (`panel!("playstation")`, `device_depth: 1`) |
+| [`src/main.rs`](../../SRC/Discovery.PlayStation/src/main.rs) | `main`: clap args (`--broker`, `--hosts`, `--once`), then `apk_plugin_runner::serve` with two agents; `sweep_once` for `--once` |
+| [`src/lib.rs`](../../SRC/Discovery.PlayStation/src/lib.rs) | `run_browse_agent`: sweep + poll loop, `attributes` → the 28 `DEVICE_KEYS`, presence sightings |
+| [`src/control.rs`](../../SRC/Discovery.PlayStation/src/control.rs) | `run_control_agent`: subscribes `…/playstation/Device/#`, acts on `Control/<Verb>` |
+| [`src/ddp.rs`](../../SRC/Discovery.PlayStation/src/ddp.rs) | the Device Discovery Protocol wire format: `SRCH`, `WAKEUP`, `LAUNCH` datagrams and response parsing |
+| [`src/probe.rs`](../../SRC/Discovery.PlayStation/src/probe.rs) | the UDP socket work: `sweep`, `interrogate`, target parsing (`parse_targets`, `subnet_hosts`) |
+| [`src/status.rs`](../../SRC/Discovery.PlayStation/src/status.rs) | while awake: Remote Play's 403 on TCP 9295 and Spotify Connect `getInfo` on TCP 41800 |
+| [`src/self_test.rs`](../../SRC/Discovery.PlayStation/src/self_test.rs) | the self test the runner serves on `outgoing/selftest_run` |
+| [`config.ini`](../../SRC/Discovery.PlayStation/config.ini) | `[playstation]`: `enabled` and the presence pair; published retained by the runner |
+| [`gui/`](../../SRC/Discovery.PlayStation/gui/manifest.json) | the `playstation` console family and its panel, which the runner binds per console and retains at `APK.audio/System/Gui/Panels/playstation-<host-id>` (`panel!("playstation")`, `device_depth: 1`) |
 
 ## Data flow
 

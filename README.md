@@ -7,7 +7,7 @@ PlayStation discovery, power state and wake, one container.
 | | |
 |---|---|
 | **Recipe** | `Docker/docker-compose.yml` — no Dockerfile: it runs a binary from the shared plugin image built by `PODS/POD.THICK/DISCOVERY.Engine/Docker/Dockerfile`, extending `plugin-host` in `DISCOVERY.Engine/Docker/plugin-base.yml` |
-| **Source** | `SRC/` (this repository — https://github.com/LikeDotAudio/APK.plugin.vendors.PLAYSTATION.git) — crate `SRC/Discovery:PlayStation` (`apkaudio-playstation`, lib `apkaudio_playstation`), a member of the `DISCOVERY.Engine/SRC` workspace; bin `apkaudio-playstation`, its own `main` with clap (audit §10.4 exception) |
+| **Source** | `SRC/` (this repository — https://github.com/LikeDotAudio/APK.plugin.vendors.PLAYSTATION.git) — crate `SRC/Discovery.PlayStation` (`apkaudio-playstation`, lib `apkaudio_playstation`), a member of the `DISCOVERY.Engine/SRC` workspace; bin `apkaudio-playstation`, its own `main` with clap (audit §10.4 exception) |
 | **Container** | `Plugin-PLAYSTATION`, command `apkaudio-playstation` |
 | **Profile** | `vendors` |
 | **Network** | host |
@@ -64,7 +64,7 @@ and the self test (`src/self_test.rs`). `gui/manifest.json` declares the
 
 ## Configuration
 
-`SRC/Discovery:PlayStation/config.ini` `[playstation]`: `sweep_s`, `poll_s`,
+`SRC/Discovery.PlayStation/config.ini` `[playstation]`: `sweep_s`, `poll_s`,
 `misses_before_unresponsive`, and `hosts` — the sweep scope (`44.44.44.157`,
 `44.44.44.0/24`, or a comma-separated mix; **empty**, as shipped, is this
 host's /24). All are read by `Settings::from_ini` and published by the runner on

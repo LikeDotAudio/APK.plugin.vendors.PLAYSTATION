@@ -4,7 +4,7 @@
 
 ## Built and tested
 
-The crate `apkaudio-playstation` (folder `SRC/Discovery:PlayStation`) is a member of the plugin
+The crate `apkaudio-playstation` (folder `SRC/Discovery.PlayStation`) is a member of the plugin
 workspace `PODS/POD.THICK/DISCOVERY.Engine/SRC`: `cargo test -p apkaudio-playstation` there. The
 binary `apkaudio-playstation` is compiled with every other plugin into the shared image
 `apk-plugins:local` by [`DISCOVERY.Engine/Docker/Dockerfile`](../../../../DISCOVERY.Engine/Docker/Dockerfile)
@@ -43,3 +43,4 @@ Part of the shared plugin image (`apk-plugins:local`, container `Plugin-PLAYSTAT
 - **Compose volumes** — `include: ../../../DISCOVERY.Engine/Docker/plugin-volumes.yml` replaces the copied block (`docker compose config` byte-identical); the relative `extends` is Kept by design (house plugin pattern).
 
 Verified: `cargo test -p apkaudio-playstation` 41 passed (was 37), no warnings.
+- **Folder on the dot convention** — `SRC/Discovery:PlayStation` → `SRC/Discovery.PlayStation`, landed in one step with DISCOVERY.Engine's `SRC/members/PLUGIN.PLAYSTATION` link (the plugin image's workspace member); docs and `.gitignore` follow. Verified: engine `cargo test --offline --workspace` and the plugin image build.
