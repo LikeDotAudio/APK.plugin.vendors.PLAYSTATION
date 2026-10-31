@@ -27,7 +27,7 @@ submodule by `.apk.scripts/deploy_all.py` at the APK.audio root.
 
 ## Not automated
 
-* CI: `.github/workflows/ci.yml` calls the SDK's `plugin-ci.yml@sdk-v0.5` (standalone CI of the new `Session`/`plugin-volumes.yml` use needs the next SDK tag); the tests also run by hand in the workspace.
+* CI: `.github/workflows/ci.yml` calls the SDK's `plugin-ci.yml@sdk-v0.7` (the tag that carries the runner `Session` and `plugin-volumes.yml`); the tests also run by hand in the workspace.
 * No release artefact or version: the image is built locally on each node (`up -d --build`).
 * The Remote Play credential is provisioned by hand into the node's environment; nothing registers a
   console.
@@ -45,3 +45,4 @@ Part of the shared plugin image (`apk-plugins:local`, container `Plugin-PLAYSTAT
 Verified: `cargo test -p apkaudio-playstation` 41 passed (was 37), no warnings.
 - **Folder on the dot convention** — `SRC/Discovery:PlayStation` → `SRC/Discovery.PlayStation`, landed in one step with DISCOVERY.Engine's `SRC/members/PLUGIN.PLAYSTATION` link (the plugin image's workspace member); docs and `.gitignore` follow. Verified: engine `cargo test --offline --workspace` and the plugin image build.
 - **LIB.MAC_LOOKUP pinned by tag** (owner-authorised tag wave, 2026-10-31) — `apkaudio-maclookup` repinned from `rev = "7ba39dd…"` to `tag = "maclookup-v0.2.0"` (b670f2c), beside the SDK at `sdk-v0.6`; the engine `[patch]`/`members/` design is unchanged. A standalone build now gets the multi-writer cache and `Mac` as well as the runner `Session`/`unkept` this crate adopted: verified by copying the crate alone (no `.cargo` patch, no lock) and running `cargo test` against GitHub — passes, as does the workspace `cargo test -p`.
+- **SDK repinned to `sdk-v0.7`** (739fd76) — `SRC/Discovery.PlayStation/Cargo.toml` takes the runner and contracts, and `.github/workflows/ci.yml` calls `plugin-ci.yml`, at the same tag; it ships `docker/plugin-volumes.yml`, so plugin CI's standalone compose check resolves. Verified 2026-10-31: `git archive HEAD` alone, `cargo test` against GitHub — 41 pass; plugin-ci's compose step reproduced (`plugin-base.yml` + `plugin-volumes.yml` from `sdk-v0.7`, `docker compose config -q`) passes.
