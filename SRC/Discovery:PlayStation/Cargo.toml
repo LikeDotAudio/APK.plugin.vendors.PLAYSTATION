@@ -8,11 +8,11 @@ edition = "2024"
 # they fail differently: a sweep that finds nothing is a normal Tuesday, and a
 # wake that is refused is a credential somebody has to go and fetch.
 [dependencies]
-apkaudio-contracts = { git = "https://github.com/LikeDotAudio/APK.plugin.SDK", tag = "sdk-v0.4" }
+apkaudio-contracts = { git = "https://github.com/LikeDotAudio/APK.plugin.SDK", tag = "sdk-v0.5" }
 # The runner (PLAN-3316.01 step 7): `src/main.rs` hands it the browse loop and
 # the control bridge via `serve`, and it owns config, will, self test,
 # incoming/api and the presence tracker.
-apk-plugin-runner = { git = "https://github.com/LikeDotAudio/APK.plugin.SDK", tag = "sdk-v0.4" }
+apk-plugin-runner = { git = "https://github.com/LikeDotAudio/APK.plugin.SDK", tag = "sdk-v0.5" }
 rumqttc = "0.24"
 
 # The console's `host-id` IS its MAC — measured, see `ddp`. So the OUI in it
