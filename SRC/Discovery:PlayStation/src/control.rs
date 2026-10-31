@@ -39,9 +39,13 @@ use std::time::Duration;
 
 use crate::ddp::{self, Family};
 use crate::probe::Probe;
-use crate::TOPIC_ROOT;
+use crate::{device_prefix, device_root};
 
-const DEVICE_FILTER: &str = "APK.audio/System/Protocols/playstation/Device/#";
+/// Every console's subtree: `{device_root}/#`, derived from the contract's
+/// root (RP-07) so the filter and the rows cannot drift apart.
+fn device_filter() -> String {
+    format!("{}/#", device_root())
+}
 
 #[derive(Clone, Debug, Default)]
 struct Endpoint {
@@ -95,7 +99,9 @@ pub fn run_control_agent(mqtt_host: &str, mqtt_port: u16) {
     }
     let (client, mut connection) = rumqttc::Client::new(options, 64);
 
-    if let Err(e) = client.subscribe(DEVICE_FILTER, rumqttc::QoS::AtLeastOnce) {
+    let filter = device_filter();
+    let root = format!("{}/", device_root());
+    if let Err(e) = client.subscribe(filter.as_str(), rumqttc::QoS::AtLeastOnce) {
         eprintln!("❌ [PS-CTL] could not subscribe: {e}");
         return;
     }
@@ -110,7 +116,7 @@ pub fn run_control_agent(mqtt_host: &str, mqtt_port: u16) {
 
     let book: Arc<Mutex<HashMap<String, Endpoint>>> = Arc::new(Mutex::new(HashMap::new()));
 
-    println!("🚀 [PS-CTL] listening for console commands on {DEVICE_FILTER}");
+    println!("🚀 [PS-CTL] listening for console commands on {filter}");
 
     // Paced: an unpaced refusal here reconnects inside the same millisecond.
     // See apkaudio_contracts::broker_backoff.
@@ -127,7 +133,7 @@ pub fn run_control_agent(mqtt_host: &str, mqtt_port: u16) {
         let rumqttc::Event::Incoming(rumqttc::Packet::Publish(publish)) = event else {
             continue;
         };
-        let Some(rest) = publish.topic.strip_prefix(TOPIC_ROOT) else {
+        let Some(rest) = publish.topic.strip_prefix(root.as_str()) else {
             continue;
         };
         let payload = String::from_utf8_lossy(&publish.payload).to_string();
@@ -271,7 +277,9 @@ fn handle_control(
 /// must be told the console has no credential without pressing a button to find
 /// out.
 fn report(client: &rumqttc::Client, device: &str, field: &str, state: &str) {
-    let topic = format!("{TOPIC_ROOT}{device}/{field}");
+    let Some(topic) = device_prefix(device).map(|prefix| format!("{prefix}/{field}")) else {
+        return;
+    };
     let _ = client.publish(topic, rumqttc::QoS::AtLeastOnce, true, state.as_bytes());
 }
 

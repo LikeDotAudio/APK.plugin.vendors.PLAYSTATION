@@ -19,9 +19,12 @@ PlayStation discovery, power state and wake, one container.
 Two agents under `apk_plugin_runner::serve` (`src/main.rs`):
 
 **`run_browse_agent`** (`src/lib.rs`) finds PS5 and PS4 consoles by **unicast**
-DDP `SRCH` — a full sweep every 5 min (`SWEEP_EVERY`) — and asks each known
-console directly every 10 s (`POLL_EVERY`) to keep its power state current;
-three misses is unresponsive. A resting console advertises nothing on mDNS or
+DDP `SRCH` — a full sweep every 5 min (`sweep_s`) — and asks each known
+console directly every 10 s (`poll_s`) to keep its power state current;
+three misses (`misses_before_unresponsive`) is unresponsive. All three are
+`[playstation]` keys in `config.ini`, read by `Settings::from_ini`, which names
+a missing or malformed key; the topic root is `device_root()`, built by
+`topics::protocols`. A resting console advertises nothing on mDNS or
 SSDP, so polling is the only discovery path. From one datagram it reads name,
 model, host-id (which *is* the MAC — the vendor comes from `LIB.MAC_LOOKUP`),
 firmware, power (`on` / `rest` / `unreachable`) and the running title. While

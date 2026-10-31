@@ -9,7 +9,7 @@ rules live in the root: [Refusal over fabrication](../../../../../../Documentati
 
 | Principle | Kept by |
 |---|---|
-| **Poll where others listen, because the device is silent.** A resting console advertises nothing on mDNS or SSDP, so discovery is unicast DDP `SRCH`: a sweep every 5 min, each known console asked every 10 s. | `SWEEP_EVERY`, `POLL_EVERY`, [`src/lib.rs:90`](../../SRC/Discovery:PlayStation/src/lib.rs); no mdns-sd, reasoned in [`Cargo.toml`](../../SRC/Discovery:PlayStation/Cargo.toml). |
+| **Poll where others listen, because the device is silent.** A resting console advertises nothing on mDNS or SSDP, so discovery is unicast DDP `SRCH`: a sweep every 5 min, each known console asked every 10 s. | `sweep_s`, `poll_s` in [`config.ini`](../../SRC/Discovery:PlayStation/config.ini), read by `Settings::from_ini` in [`src/lib.rs`](../../SRC/Discovery:PlayStation/src/lib.rs); no mdns-sd, reasoned in [`Cargo.toml`](../../SRC/Discovery:PlayStation/Cargo.toml). |
 | **Refusal over fabrication.** Wake and Launch need a Remote Play credential the agent will not invent; without one the panel reads `no credential`. Verbs that need a Remote Play session are refused by name, not faked. | `registration_state`, `handle_control`, [`src/control.rs:163`](../../SRC/Discovery:PlayStation/src/control.rs). |
 | **Report only what it can see.** A datagram has no reply, so a wake retains `wake sent`; whether it worked is the next poll's `power`. | `report`, `src/control.rs:273`. |
 | **A retained command must not re-fire.** A retained `Control/<Verb>` is ignored, so an agent restart never wakes a console. | `is_live_press`, `src/control.rs:175`. |
@@ -26,6 +26,6 @@ rules live in the root: [Refusal over fabrication](../../../../../../Documentati
   is `power` (re-asked every 10 s, `unreachable` after three misses) and the runner's presence
   (`presence_inactive_after_s = 45`).
 * **Stall watchdog.** `run_browse_agent` calls `apk_plugin_runner::tick()` every turn (every
-  `POLL_EVERY`, 10 s, plus a sweep's listening), so a wedged browse loop is an exit after
+  `poll_s`, 10 s, plus a sweep's listening), so a wedged browse loop is an exit after
   `APK_PLUGIN_STALL_SECS`. `run_control_agent` does not tick: it waits on the bus for commands,
   and the runner's one tick clock would not tell its silence from a wedge.

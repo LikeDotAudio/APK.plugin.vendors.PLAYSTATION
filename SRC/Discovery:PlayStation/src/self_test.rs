@@ -54,6 +54,12 @@ pub fn self_test(depth: Depth) -> Report {
         landing_spots(),
     ));
     report.record(Check::from_result(
+        "settings_parse",
+        Depth::Own,
+        "config.ini declares every [playstation] cadence the browse loop reads",
+        crate::Settings::from_ini(CONFIG_INI).map(|_| ()),
+    ));
+    report.record(Check::from_result(
         "config_section_still_names_this_module",
         Depth::Own,
         "config.ini declares this module under the name the bus knows it by",

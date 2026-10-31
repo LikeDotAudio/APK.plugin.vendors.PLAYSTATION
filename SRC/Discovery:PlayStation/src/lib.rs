@@ -58,9 +58,11 @@
 //!
 //! Sweeping 253 addresses to re-read one console's power state would be silly,
 //! and reading it once at startup would make the state a lie within a minute.
-//! So [`run_browse_agent`] does both: a full unicast sweep on [`SWEEP_EVERY`] to
-//! find consoles that appeared, and a direct question to each console already
-//! known on [`POLL_EVERY`] to keep its state current. See [`probe`] for why the
+//! So [`run_browse_agent`] does both: a full unicast sweep every
+//! [`Settings::sweep_every`] (`sweep_s`) to find consoles that appeared, and a
+//! direct question to each console already known every [`Settings::poll_every`]
+//! (`poll_s`) to keep its state current. Both are `[playstation]` keys in
+//! config.ini, read by [`Settings::from_ini`]. See [`probe`] for why the
 //! sweep is unicast rather than the broadcast every description of DDP calls for.
 
 pub mod control;
@@ -77,21 +79,100 @@ use std::time::{Duration, Instant};
 use apkaudio_contracts::device_publish::Sighting;
 use apkaudio_contracts::device_record::DeviceRecordStatus;
 use apkaudio_contracts::presence;
-use apkaudio_contracts::topics::sanitize_segment;
+use apkaudio_contracts::topics::{self, sanitize_segment};
 
 use crate::ddp::{Family, Power, Response};
 use crate::probe::{Found, Probe};
 
-/// Where every retained topic this agent writes begins.
-pub const TOPIC_ROOT: &str = "APK.audio/System/Protocols/playstation/Device/";
+/// The bus token: the `[section]` in config.ini and the protocol in every topic.
+pub const PROTO: &str = "playstation";
 
-/// How often the whole subnet is asked. Consoles do not move often, and a sweep
-/// is 506 datagrams.
-pub const SWEEP_EVERY: Duration = Duration::from_secs(300);
+/// Where every retained topic this agent writes begins:
+/// `APK.audio/System/Protocols/playstation/Device`, built by the contract
+/// (RP-07) rather than typed. No trailing slash.
+pub fn device_root() -> String {
+    topics::protocols(PROTO, &["Device"]).expect("`playstation` and `Device` are legal topic segments")
+}
 
-/// How often a console we already know about is asked. This is what makes the
-/// `power` readout worth looking at.
-pub const POLL_EVERY: Duration = Duration::from_secs(10);
+/// One console's retained subtree, `{device_root}/{key}`, or `None` for a key
+/// the contract refuses (which `sanitize_segment` should never produce).
+pub fn device_prefix(key: &str) -> Option<String> {
+    topics::protocols(PROTO, &["Device", key]).ok()
+}
+
+/// The compiled-in config.ini — what the runner publishes and the default here.
+pub const CONFIG_INI: &str = include_str!("../config.ini");
+
+/// The browse loop's tunables, every one a key under `[playstation]` in
+/// config.ini (RP-14). A missing or malformed key is named, not guessed.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Settings {
+    /// `sweep_s`: how often the whole subnet is asked. Consoles do not move
+    /// often, and a sweep is 506 datagrams.
+    pub sweep_every: Duration,
+    /// `poll_s`: how often a console already known is asked. This is what
+    /// makes the `power` readout worth looking at.
+    pub poll_every: Duration,
+    /// `misses_before_unresponsive`: missed polls before a console is called
+    /// unresponsive rather than resting. Three and not one: a dropped datagram
+    /// is normal on UDP, and calling a console gone because one reply went
+    /// missing would flicker the panel.
+    pub misses_before_unresponsive: u32,
+}
+
+impl Settings {
+    /// Parse `[playstation]` out of an ini text.
+    pub fn from_ini(text: &str) -> Result<Settings, String> {
+        let sweep_s = positive(text, "sweep_s")?;
+        let poll_s = positive(text, "poll_s")?;
+        let misses = positive(text, "misses_before_unresponsive")?;
+        let misses = u32::try_from(misses).map_err(|_| format!("misses_before_unresponsive = {misses} is too large"))?;
+        Ok(Settings {
+            sweep_every: Duration::from_secs(sweep_s),
+            poll_every: Duration::from_secs(poll_s),
+            misses_before_unresponsive: misses,
+        })
+    }
+
+    /// `APK_PLUGIN_CONFIG` when it names a file whose keys parse (the runner's
+    /// own override, so both read one file), else the compiled-in file — which
+    /// a test holds to parse. An override that does not parse is said once.
+    pub fn load() -> Settings {
+        if let Some(text) = std::env::var("APK_PLUGIN_CONFIG").ok().and_then(|p| std::fs::read_to_string(p).ok()) {
+            match Settings::from_ini(&text) {
+                Ok(s) => return s,
+                Err(why) => eprintln!("⚠️  [PLAYSTATION] APK_PLUGIN_CONFIG: {why} — using the compiled-in config.ini"),
+            }
+        }
+        Settings::from_ini(CONFIG_INI).expect("the compiled-in config.ini declares every [playstation] key")
+    }
+}
+
+/// A positive whole number under `key` in `[playstation]`, or an error naming it.
+fn positive(text: &str, key: &str) -> Result<u64, String> {
+    let mut in_section = false;
+    let mut found = None;
+    for line in text.lines().map(str::trim) {
+        if line.starts_with('[') {
+            in_section = line == format!("[{PROTO}]");
+            continue;
+        }
+        if !in_section || line.starts_with('#') || line.starts_with(';') {
+            continue;
+        }
+        if let Some((k, v)) = line.split_once('=')
+            && k.trim() == key
+        {
+            found = Some(v.trim().to_string());
+        }
+    }
+    let value = found.ok_or_else(|| format!("config.ini [{PROTO}] declares no {key}"))?;
+    match value.parse::<u64>() {
+        Ok(0) => Err(format!("{key} = 0 is not allowed")),
+        Ok(n) => Ok(n),
+        Err(_) => Err(format!("{key} = {value} is not a whole number")),
+    }
+}
 
 /// How long either HTTP probe in [`status`] may take.
 ///
@@ -100,11 +181,6 @@ pub const POLL_EVERY: Duration = Duration::from_secs(10);
 /// two of these sit inside a ten-second poll.
 const TELEMETRY_TIMEOUT: Duration = Duration::from_secs(1);
 
-/// Missed polls before a console is called unresponsive rather than resting.
-///
-/// Three and not one: a dropped datagram is normal on UDP and calling a console
-/// gone because one reply went missing would flicker the panel.
-const MISSES_BEFORE_UNRESPONSIVE: u32 = 3;
 
 /// Retained attribute keys, in the order the Discovered tab renders them.
 /// Public because `main.rs`'s `--once` prints the same field list the browse
@@ -288,6 +364,7 @@ pub fn run_browse_agent(mqtt_host: &str, mqtt_port: u16, hosts: Option<&str>) {
     if let Some((username, password)) = apkaudio_contracts::broker_auth::credentials() {
         options.set_credentials(username, password);
     }
+    let settings = Settings::load();
     let (mqtt_client, mut connection) = rumqttc::Client::new(options, 32);
     let vendors = apkaudio_maclookup::MacVendors::start();
     std::thread::spawn(move || {
@@ -318,11 +395,11 @@ pub fn run_browse_agent(mqtt_host: &str, mqtt_port: u16, hosts: Option<&str>) {
 
     loop {
         // THE STALL WATCHDOG (LOOSE-plugins-playstation-printers-ptp). The loop
-        // turns every POLL_EVERY (a sweep adds a few seconds of listening), so
+        // turns every poll_s (a sweep adds a few seconds of listening), so
         // a loop that wedges without returning is an exit the container
         // restarts (APK_PLUGIN_STALL_SECS).
         apk_plugin_runner::tick();
-        let due_for_sweep = last_sweep.is_none_or(|t| t.elapsed() >= SWEEP_EVERY);
+        let due_for_sweep = last_sweep.is_none_or(|t| t.elapsed() >= settings.sweep_every);
 
         if due_for_sweep {
             last_sweep = Some(Instant::now());
@@ -408,7 +485,7 @@ pub fn run_browse_agent(mqtt_host: &str, mqtt_port: u16, hosts: Option<&str>) {
         }
 
         for entry in known.values() {
-            let reachable = entry.misses < MISSES_BEFORE_UNRESPONSIVE;
+            let reachable = entry.misses < settings.misses_before_unresponsive;
             let host_id = entry.last.response.host_id().unwrap_or_default().to_string();
             let mac = ddp::mac_from_host_id(&host_id);
             // `vendor` resolves out of a cache that fills in the background, so
@@ -418,7 +495,9 @@ pub fn run_browse_agent(mqtt_host: &str, mqtt_port: u16, hosts: Option<&str>) {
             let vendor = mac.as_deref().and_then(|m| vendors.vendor(m));
             let online_since = arrived.since(&entry.key, now_secs());
             let values = attributes(&entry.last, vendor.as_deref(), online_since, reachable, &entry.telemetry);
-            let prefix = format!("{TOPIC_ROOT}{}", entry.key);
+            let Some(prefix) = device_prefix(&entry.key) else {
+                continue;
+            };
 
             let mut wrote = 0usize;
             for (field, value) in DEVICE_KEYS.iter().zip(values) {
@@ -489,13 +568,44 @@ pub fn run_browse_agent(mqtt_host: &str, mqtt_port: u16, hosts: Option<&str>) {
             }
         }
 
-        std::thread::sleep(POLL_EVERY);
+        std::thread::sleep(settings.poll_every);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// RP-14: the cadences are config.ini keys, and the shipped values are the
+    /// ones the wiki states.
+    #[test]
+    fn the_shipped_config_names_every_cadence() {
+        let s = Settings::from_ini(CONFIG_INI).unwrap();
+        assert_eq!(s.sweep_every, Duration::from_secs(300));
+        assert_eq!(s.poll_every, Duration::from_secs(10));
+        assert_eq!(s.misses_before_unresponsive, 3);
+    }
+
+    #[test]
+    fn a_missing_or_bad_key_is_named() {
+        let ok = "[playstation]\nsweep_s = 300\npoll_s = 10\nmisses_before_unresponsive = 3\n";
+        assert!(Settings::from_ini(ok).is_ok());
+        for key in ["sweep_s", "poll_s", "misses_before_unresponsive"] {
+            let without: String = ok.lines().filter(|l| !l.starts_with(key)).map(|l| format!("{l}\n")).collect();
+            assert!(Settings::from_ini(&without).unwrap_err().contains(key), "{key}");
+        }
+        assert!(Settings::from_ini(&ok.replace("poll_s = 10", "poll_s = soon")).unwrap_err().contains("poll_s"));
+        assert!(Settings::from_ini(&ok.replace("poll_s = 10", "poll_s = 0")).is_err());
+        assert!(Settings::from_ini(&ok.replace("[playstation]", "[other]")).is_err());
+    }
+
+    /// RP-07: the root and every prefix come from the contract.
+    #[test]
+    fn the_device_root_is_the_contracts() {
+        assert_eq!(device_root(), topics::protocols("playstation", &["Device"]).unwrap());
+        assert_eq!(device_prefix("abc123").unwrap(), format!("{}/abc123", device_root()));
+        assert!(device_prefix("a/b").is_none());
+    }
 
     fn bench_console(status: &[u8]) -> Found {
         Found {
