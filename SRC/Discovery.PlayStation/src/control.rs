@@ -122,6 +122,11 @@ pub fn run_control_agent(mqtt_host: &str, mqtt_port: u16) {
     // See apkaudio_contracts::broker_backoff.
     let mut backoff = apkaudio_contracts::broker_backoff::Backoff::new();
     for event in connection.iter() {
+        // Every turn of the receive loop, an error included (the backoff paces
+        // those to <= 60 s): the keep-alive's PingResp alone turns it every 30 s,
+        // so a quiet console book still ticks and only a WEDGED loop goes silent
+        // (PLAN-3428.01, RP-09 — this agent never ticked, so a hang was invisible).
+        apk_plugin_runner::tick();
         let Some(event) = apkaudio_contracts::broker_backoff::step(
             "playstation:control",
             &mut backoff,
