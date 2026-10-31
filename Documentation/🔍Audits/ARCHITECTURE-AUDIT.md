@@ -32,3 +32,5 @@ Score key: 3 meets the standard · 2 minor gaps · 1 significant gaps · 0 absen
 3. **Good — honest config.** `SRC/Discovery.PlayStation/config.ini` holds only keys something reads (cadences, sweep scope, presence pair) and explains why the credential is not there.
 
 The other 2026-10-30 findings (sweep scope in an env var, duplicated session setup, sessions per container, CI `@main`) are delivered or recorded as kept by design — see [🌍Publishing/DELIVERY.md](../%F0%9F%8C%8DPublishing/DELIVERY.md).
+
+**Needs owner:** repin `apkaudio-maclookup` from `rev = "7ba39dd…"` to `tag = "maclookup-v0.2.0"` once the owner pushes LIB.MAC_LOOKUP and publishes that tag (W03 handoff). Workspace builds already get the new cache and `Mac` through the engine `[patch]`; only a standalone build waits on the tag.
