@@ -92,7 +92,7 @@ pub fn self_test(depth: Depth) -> Report {
     report.record(Check::from_result(
         "the_sweep_has_somewhere_to_look",
         Depth::Own,
-        "an unset APK_PLAYSTATION_HOSTS still yields a range",
+        "an explicit sweep scope (config.ini `hosts`, or the override) is read as given",
         {
             let targets = crate::configured_targets(Some("192.168.1.10,192.168.1.11"));
             if targets.len() == 2 {

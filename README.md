@@ -62,21 +62,27 @@ and the self test (`src/self_test.rs`). `gui/manifest.json` declares the
 `playstation` console family in `7_Device_Consoles` and
 `gui/playstation/playstation.json` is its panel.
 
-## Configuration — environment only
+## Configuration
+
+`SRC/Discovery:PlayStation/config.ini` `[playstation]`: `sweep_s`, `poll_s`,
+`misses_before_unresponsive`, and `hosts` — the sweep scope (`44.44.44.157`,
+`44.44.44.0/24`, or a comma-separated mix; **empty**, as shipped, is this
+host's /24). All are read by `Settings::from_ini` and published by the runner on
+`…/playstation/config`.
 
 | Variable | What |
 |---|---|
-| `APK_PLAYSTATION_HOSTS` (`--hosts`) | addresses to sweep: `44.44.44.157`, `44.44.44.0/24`, or a comma-separated mix. Unset: this host's /24 |
+| `APK_PLAYSTATION_HOSTS` (`--hosts`) | per-node override of config.ini's `hosts`, used only when set and non-empty |
 | `APK_PLAYSTATION_CREDENTIAL_<HOSTID>`, else `APK_PLAYSTATION_CREDENTIAL` | the Remote Play registration credential for `WAKEUP` / `LAUNCH`. Never argv, never a file in the repo |
 | `MQTT_HOST` / `MQTT_PORT` (`--broker`, `--broker-port`) | the broker |
 
-`config.ini` deliberately has no `hosts` key and no credential.
+`config.ini` deliberately carries no credential.
 
 ## Build, run, test
 
 ```sh
 # from PODS/POD.THICK/DISCOVERY.Engine/SRC
-cargo test -p apkaudio-playstation                       # 37 tests (2026-10-30)
+cargo test -p apkaudio-playstation                       # 41 tests (2026-10-30)
 cargo run -p apkaudio-playstation -- --help
 cargo run -p apkaudio-playstation -- --once --hosts 44.44.44.0/24   # sweep, print, exit; no broker
 

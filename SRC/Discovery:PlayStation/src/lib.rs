@@ -118,6 +118,12 @@ pub struct Settings {
     /// is normal on UDP, and calling a console gone because one reply went
     /// missing would flicker the panel.
     pub misses_before_unresponsive: u32,
+    /// `hosts`: the addresses to sweep (`a.b.c.d`, `a.b.c.0/24`, comma
+    /// separated), `None` when the key is empty — this host's /24. In
+    /// config.ini so the runner publishes it on `…/playstation/config` like
+    /// every other tunable (audit 2026-10-30); `--hosts` /
+    /// `APK_PLAYSTATION_HOSTS` still override it for one node.
+    pub hosts: Option<String>,
 }
 
 impl Settings {
@@ -127,11 +133,19 @@ impl Settings {
         let poll_s = positive(text, "poll_s")?;
         let misses = positive(text, "misses_before_unresponsive")?;
         let misses = u32::try_from(misses).map_err(|_| format!("misses_before_unresponsive = {misses} is too large"))?;
+        let hosts = value_of(text, "hosts").ok_or_else(|| format!("config.ini [{PROTO}] declares no hosts (empty = this host's /24)"))?;
         Ok(Settings {
             sweep_every: Duration::from_secs(sweep_s),
             poll_every: Duration::from_secs(poll_s),
             misses_before_unresponsive: misses,
+            hosts: Some(hosts).filter(|h| !h.is_empty()),
         })
+    }
+
+    /// What to sweep: a non-empty override (`--hosts` / `APK_PLAYSTATION_HOSTS`)
+    /// wins, else config.ini's `hosts`, else `None` (this host's /24).
+    pub fn sweep_spec(&self, overridden: Option<&str>) -> Option<String> {
+        overridden.map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).or_else(|| self.hosts.clone())
     }
 
     /// `APK_PLUGIN_CONFIG` when it names a file whose keys parse (the runner's
@@ -150,6 +164,16 @@ impl Settings {
 
 /// A positive whole number under `key` in `[playstation]`, or an error naming it.
 fn positive(text: &str, key: &str) -> Result<u64, String> {
+    let value = value_of(text, key).ok_or_else(|| format!("config.ini [{PROTO}] declares no {key}"))?;
+    match value.parse::<u64>() {
+        Ok(0) => Err(format!("{key} = 0 is not allowed")),
+        Ok(n) => Ok(n),
+        Err(_) => Err(format!("{key} = {value} is not a whole number")),
+    }
+}
+
+/// The raw text under `key` in `[playstation]` (last one wins), or `None`.
+fn value_of(text: &str, key: &str) -> Option<String> {
     let mut in_section = false;
     let mut found = None;
     for line in text.lines().map(str::trim) {
@@ -166,12 +190,7 @@ fn positive(text: &str, key: &str) -> Result<u64, String> {
             found = Some(v.trim().to_string());
         }
     }
-    let value = found.ok_or_else(|| format!("config.ini [{PROTO}] declares no {key}"))?;
-    match value.parse::<u64>() {
-        Ok(0) => Err(format!("{key} = 0 is not allowed")),
-        Ok(n) => Ok(n),
-        Err(_) => Err(format!("{key} = {value} is not a whole number")),
-    }
+    found
 }
 
 /// How long either HTTP probe in [`status`] may take.
@@ -358,23 +377,20 @@ struct Known {
 }
 
 /// Blocking discovery loop — run this on a dedicated thread.
+///
+/// `hosts` is the per-node override (`--hosts` / `APK_PLAYSTATION_HOSTS`);
+/// unset or empty, config.ini's `hosts` is swept ([`Settings::sweep_spec`]).
 pub fn run_browse_agent(mqtt_host: &str, mqtt_port: u16, hosts: Option<&str>) {
-    let mut options = rumqttc::MqttOptions::new("apkaudio-playstation", mqtt_host, mqtt_port);
-    options.set_keep_alive(Duration::from_secs(30));
-    if let Some((username, password)) = apkaudio_contracts::broker_auth::credentials() {
-        options.set_credentials(username, password);
-    }
     let settings = Settings::load();
-    let (mqtt_client, mut connection) = rumqttc::Client::new(options, 32);
+    let spec = settings.sweep_spec(hosts);
+    // The runner's session: client id unique per node and process (the fixed
+    // `apkaudio-playstation` had two nodes on one broker evicting each other),
+    // credentials, keep-alive, backoff-paced drain.
+    let mqtt_client = apk_plugin_runner::session::Session::new(PROTO, "browse")
+        .to(mqtt_host, mqtt_port)
+        .capacity(32)
+        .spawn_drained();
     let vendors = apkaudio_maclookup::MacVendors::start();
-    std::thread::spawn(move || {
-        apkaudio_contracts::broker_backoff::drain(
-            "playstation",
-            connection.iter(),
-            |e| matches!(e, rumqttc::ConnectionError::ConnectionRefused(_)),
-            |_| {},
-        );
-    });
 
     let probe = match Probe::bind() {
         Ok(p) => p,
@@ -403,7 +419,7 @@ pub fn run_browse_agent(mqtt_host: &str, mqtt_port: u16, hosts: Option<&str>) {
 
         if due_for_sweep {
             last_sweep = Some(Instant::now());
-            let targets = configured_targets(hosts);
+            let targets = configured_targets(spec.as_deref());
             if targets.is_empty() {
                 eprintln!("   ⚠️  [PLAYSTATION] no address to sweep — is there an IPv4 route?");
             }
@@ -588,7 +604,7 @@ mod tests {
 
     #[test]
     fn a_missing_or_bad_key_is_named() {
-        let ok = "[playstation]\nsweep_s = 300\npoll_s = 10\nmisses_before_unresponsive = 3\n";
+        let ok = "[playstation]\nsweep_s = 300\npoll_s = 10\nmisses_before_unresponsive = 3\nhosts =\n";
         assert!(Settings::from_ini(ok).is_ok());
         for key in ["sweep_s", "poll_s", "misses_before_unresponsive"] {
             let without: String = ok.lines().filter(|l| !l.starts_with(key)).map(|l| format!("{l}\n")).collect();
@@ -597,6 +613,22 @@ mod tests {
         assert!(Settings::from_ini(&ok.replace("poll_s = 10", "poll_s = soon")).unwrap_err().contains("poll_s"));
         assert!(Settings::from_ini(&ok.replace("poll_s = 10", "poll_s = 0")).is_err());
         assert!(Settings::from_ini(&ok.replace("[playstation]", "[other]")).is_err());
+    }
+
+    /// The sweep scope is a config.ini key (audit 2026-10-30): the shipped
+    /// file names it (empty = this host's /24), a missing key is named, and a
+    /// non-empty override wins over it.
+    #[test]
+    fn the_sweep_scope_is_config_with_an_override() {
+        assert_eq!(Settings::from_ini(CONFIG_INI).unwrap().hosts, None, "shipped: this host's /24");
+        let ok = "[playstation]\nsweep_s = 300\npoll_s = 10\nmisses_before_unresponsive = 3\nhosts = 10.0.0.0/24\n";
+        let s = Settings::from_ini(ok).unwrap();
+        assert_eq!(s.hosts.as_deref(), Some("10.0.0.0/24"));
+        assert_eq!(s.sweep_spec(None).as_deref(), Some("10.0.0.0/24"));
+        assert_eq!(s.sweep_spec(Some("  ")).as_deref(), Some("10.0.0.0/24"), "an empty override is no override");
+        assert_eq!(s.sweep_spec(Some("10.0.0.7")).as_deref(), Some("10.0.0.7"));
+        let without = ok.replace("hosts = 10.0.0.0/24\n", "");
+        assert!(Settings::from_ini(&without).unwrap_err().contains("hosts"));
     }
 
     /// RP-07: the root and every prefix come from the contract.

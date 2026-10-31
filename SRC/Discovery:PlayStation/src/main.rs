@@ -64,7 +64,8 @@ struct Cli {
     broker_port: u16,
 
     /// Addresses to sweep: `44.44.44.157`, `44.44.44.0/24`, or a comma
-    /// separated mix. Unset, the /24 this host is on.
+    /// separated mix — overriding config.ini's `hosts` for this node. Unset
+    /// (and config.ini's `hosts` empty), the /24 this host is on.
     #[arg(long, env = "APK_PLAYSTATION_HOSTS")]
     hosts: Option<String>,
 
@@ -119,7 +120,8 @@ fn main() {
 /// Returns the process exit code — non-zero when nothing answered, so a shell
 /// or a health check can act on it without parsing the text.
 fn sweep_once(hosts: Option<&str>) -> i32 {
-    let targets = configured_targets(hosts);
+    let spec = apkaudio_playstation::Settings::load().sweep_spec(hosts);
+    let targets = configured_targets(spec.as_deref());
     if targets.is_empty() {
         eprintln!("no address to sweep — is there an IPv4 route on this host?");
         return 2;

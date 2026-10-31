@@ -15,7 +15,7 @@ rules live in the root: [Refusal over fabrication](../../../../../../Documentati
 | **A retained command must not re-fire.** A retained `Control/<Verb>` is ignored, so an agent restart never wakes a console. | `is_live_press`, `src/control.rs:175`. |
 | **A sleeping console is not running a title.** `running_app` / `running_app_id` are blanked unless the console is on. | `attributes`, `src/lib.rs:247`. |
 | **Identity is the MAC.** The DDP `host-id` is the console's MAC; it keys the topic and the presence sighting, and the vendor comes from the IEEE register through `LIB.MAC_LOOKUP`. | `ddp::mac_from_host_id`, [`src/ddp.rs:218`](../../SRC/Discovery:PlayStation/src/ddp.rs); `Sighting::new("playstation", &host_id)`, `src/lib.rs:441`. |
-| **Secrets stay out of argv and out of files.** The credential is read from the environment only (`/proc/<pid>/cmdline` is world-readable); `config.ini` carries no hosts key and no credential. | `credential_for`, `src/control.rs:73`; header of [`src/main.rs`](../../SRC/Discovery:PlayStation/src/main.rs). |
+| **Secrets stay out of argv and out of files.** The credential is read from the environment only (`/proc/<pid>/cmdline` is world-readable); `config.ini` carries no credential (the sweep scope `hosts` is not a secret and is a config.ini key since 2026-10-30). | `credential_for`, `src/control.rs:73`; header of [`src/main.rs`](../../SRC/Discovery:PlayStation/src/main.rs). |
 | **One publisher per topic tree.** The orchestrator's in-process copy was removed when this binary was added; two would publish every field twice and send two `WAKEUP`s. | header of `src/main.rs`. |
 | **One process, one restart domain.** Both agents run under `apk_plugin_runner::serve`; either returning ends the process and Docker restarts it. | `main`, `src/main.rs:85`. |
 
@@ -29,3 +29,9 @@ rules live in the root: [Refusal over fabrication](../../../../../../Documentati
   `poll_s`, 10 s, plus a sweep's listening), so a wedged browse loop is an exit after
   `APK_PLUGIN_STALL_SECS`. `run_control_agent` does not tick: it waits on the bus for commands,
   and the runner's one tick clock would not tell its silence from a wedge.
+* **Compose and build reach into DISCOVERY.Engine by relative path (kept by design).** `extends:
+  ../../../DISCOVERY.Engine/Docker/plugin-base.yml`, the `plugin-volumes.yml` include and the
+  `members/PLUGIN.PLAYSTATION` symlink are the house plugin pattern (`.apk.scripts/plugin_standalone.py`).
+* **Two agent sessions beside the runner's (kept by design).** The browse agent publishes, the control
+  agent subscribes and must read its own connection; each is the runner's `Session`, so they share one
+  constructor, one credential source and one backoff — the remaining cost is two keep-alives.

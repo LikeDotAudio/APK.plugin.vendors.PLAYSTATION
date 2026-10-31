@@ -34,7 +34,7 @@ container's environment and write a live `1` to `…/Device/<host-id>/Control/Wa
 
 ## Data flow
 
-1. **Find.** `configured_targets` turns `--hosts` / `APK_PLAYSTATION_HOSTS` (else this host's /24)
+1. **Find.** `configured_targets` turns `Settings::sweep_spec` — `--hosts` / `APK_PLAYSTATION_HOSTS` when non-empty, else config.ini `hosts`, else this host's /24 —
    into addresses; `Probe::sweep` sends DDP `SRCH` to UDP 9302 (PS5) and 987 (PS4) every 5 min.
 2. **Watch.** Every 10 s each known console is interrogated alone. The reply gives name, model,
    host-id (= MAC), firmware, power and running title; three misses is `unreachable`. While the
@@ -47,3 +47,7 @@ container's environment and write a live `1` to `…/Device/<host-id>/Control/Wa
 
 The runner owns the retained `config`, the `incoming/state` will, `incoming/api`, the self test
 and the presence tracker.
+
+Both agents open their broker session through the runner's `Session` (`apk_plugin_runner::session`):
+`Session::new("playstation", "browse").spawn_drained()` and `Session::new("playstation", "control").connect()`
+(client ids unique per node and process; the control loop keeps its own paced `broker_backoff::step`).

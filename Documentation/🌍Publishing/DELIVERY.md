@@ -27,7 +27,19 @@ submodule by `.apk.scripts/deploy_all.py` at the APK.audio root.
 
 ## Not automated
 
-* No CI builds or tests it; the tests run by hand in the workspace.
+* CI: `.github/workflows/ci.yml` calls the SDK's `plugin-ci.yml@sdk-v0.5` (standalone CI of the new `Session`/`plugin-volumes.yml` use needs the next SDK tag); the tests also run by hand in the workspace.
 * No release artefact or version: the image is built locally on each node (`up -d --build`).
 * The Remote Play credential is provisioned by hand into the node's environment; nothing registers a
   console.
+
+## Delivered from the 2026-10-30 audit
+
+Part of the shared plugin image (`apk-plugins:local`, container `Plugin-PLAYSTATION`).
+
+- **One session constructor for both agents** — the two hand-built `rumqttc::MqttOptions` blocks (`apkaudio-playstation`, `apkaudio-playstation-control`: fixed ids, own credentials, own backoff) are the runner's `Session::new("playstation", "browse").spawn_drained()` and `Session::new("playstation", "control").connect()` (paced loop kept, refusal via `session::is_refusal`). Standalone build needs the next SDK tag (publishing tags = needs owner).
+- **Sweep scope in config.ini** — new `[playstation] hosts =` (empty = this host's /24), read by `Settings::from_ini` and so published on `…/playstation/config`; `--hosts` / `APK_PLAYSTATION_HOSTS` remain a per-node override only when non-empty (`Settings::sweep_spec`, used by the agent and by `--once`). Test `the_sweep_scope_is_config_with_an_override`; a missing `hosts` key is named.
+- **Two broker sessions per container** — Kept by design: the control agent must read its own connection; both now share the runner's constructor (PRINCIPLES.md).
+- **CI pinned** — `ci.yml` → `plugin-ci.yml@sdk-v0.5`.
+- **Compose volumes** — `include: ../../../DISCOVERY.Engine/Docker/plugin-volumes.yml` replaces the copied block (`docker compose config` byte-identical); the relative `extends` is Kept by design (house plugin pattern).
+
+Verified: `cargo test -p apkaudio-playstation` 41 passed (was 37), no warnings.

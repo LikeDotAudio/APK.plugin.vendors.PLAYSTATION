@@ -35,7 +35,6 @@
 use std::collections::HashMap;
 use std::net::Ipv4Addr;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 use crate::ddp::{self, Family};
 use crate::probe::Probe;
@@ -92,12 +91,13 @@ pub fn credential_for(host_id: &str) -> Option<String> {
 
 /// Blocking control loop — run this on a dedicated thread.
 pub fn run_control_agent(mqtt_host: &str, mqtt_port: u16) {
-    let mut options = rumqttc::MqttOptions::new("apkaudio-playstation-control", mqtt_host, mqtt_port);
-    options.set_keep_alive(Duration::from_secs(30));
-    if let Some((username, password)) = apkaudio_contracts::broker_auth::credentials() {
-        options.set_credentials(username, password);
-    }
-    let (client, mut connection) = rumqttc::Client::new(options, 64);
+    // The runner's session: client id unique per node and process,
+    // credentials, keep-alive. Read here rather than drained, because this
+    // agent acts on what arrives.
+    let (client, mut connection) = apk_plugin_runner::session::Session::new(crate::PROTO, "control")
+        .to(mqtt_host, mqtt_port)
+        .capacity(64)
+        .connect();
 
     let filter = device_filter();
     let root = format!("{}/", device_root());
@@ -123,10 +123,10 @@ pub fn run_control_agent(mqtt_host: &str, mqtt_port: u16) {
     let mut backoff = apkaudio_contracts::broker_backoff::Backoff::new();
     for event in connection.iter() {
         let Some(event) = apkaudio_contracts::broker_backoff::step(
-            "playstation-control",
+            "playstation:control",
             &mut backoff,
             event,
-            |e| matches!(e, rumqttc::ConnectionError::ConnectionRefused(_)),
+            apk_plugin_runner::session::is_refusal,
         ) else {
             continue;
         };
