@@ -96,6 +96,10 @@ fn main() {
     // Every console presents its own panel, retained at
     // `APK.audio/System/Gui/Panels/playstation-<host-id>` (`device_depth: 1`).
     apk_plugin_runner::panel!("playstation");
+    // The compiled-in manifest (ROAD-3478): the runner serves `GET /status` /
+    // `GET /telemetry` on 127.0.0.1:8210 — `running` until a console answers a
+    // DDP search, `serving` after.
+    apk_plugin_runner::__declare_manifest!("agent.toml");
     apk_plugin_runner::serve(
         apk_plugin_runner::Plugin {
             token: PROTO,

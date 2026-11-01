@@ -1,0 +1,31 @@
+# Part of the APK.audio project — http://APK.audio — made by Anthony Kuzub
+# MIT Licence. Free, for everyone, for ever. Full text in LICENSE at the root.
+#
+# WHAT THIS AGENT IS, compiled into apk-playstation by
+# `apk_plugin_runner::__declare_manifest!("agent.toml")` in src/main.rs
+# (apkaudio_contracts::embedded_manifest!, ROAD-3472 / ROAD-3478). Not read at
+# run time: the image carries the binary, not this file.
+
+[agent]
+name = "playstation"
+kind = "vendor"
+title = "PlayStation (PS5 / PS4) discovery and wake"
+status = "live"
+summary = "Sweeps the subnet with DDP SRCH (UDP 9302 / 987), polls each console found for power state, Remote Play and Spotify, and wakes one on request when a credential is configured. The Remote Play session itself is not implemented."
+
+[telemetry]
+# GET /status and GET /telemetry on 127.0.0.1:8210 (host networking, so this
+# is the node's loopback and NODE.BareMetal's supervisor reads it). `running`
+# until a console first answers, `serving` after. A packet is one parsed DDP
+# reply: to a sweep's SRCH (probe.rs::Probe::collect) or to a poll of a console
+# already found (probe.rs::Probe::interrogate). An unanswered poll counts
+# nothing. APK_TELEMETRY_PORT moves it; 0 turns it off.
+port = 8210
+
+[config]
+# The keys of config.ini's [playstation] that code reads: sweep_s, poll_s,
+# misses_before_unresponsive, hosts by Settings::from_ini (src/lib.rs); raise
+# by apk-plugin-runner (module_raise); presence_* by
+# presence::settings_from_config. `enabled` is read by nothing and is left out
+# on purpose, so `unread_config_keys` says 1.
+reads = ["raise", "sweep_s", "poll_s", "misses_before_unresponsive", "hosts", "presence_protocols", "presence_inactive_after_s"]

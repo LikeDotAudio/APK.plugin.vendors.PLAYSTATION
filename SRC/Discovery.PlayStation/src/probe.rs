@@ -192,6 +192,9 @@ impl Probe {
             let Some(response) = ddp::parse(&received[..len]) else {
                 continue;
             };
+            // TRAFFIC, counted for the loopback telemetry (ROAD-3478): the
+            // console answered this poll with a DDP reply.
+            apk_plugin_runner::loopback::packet_received();
             return Some((response, sent_at.elapsed().as_millis() as u64));
         }
         None
@@ -218,6 +221,8 @@ impl Probe {
             let Some(response) = ddp::parse(&buffer[..len]) else {
                 continue;
             };
+            // TRAFFIC (ROAD-3478): a DDP reply to the sweep's SRCH.
+            apk_plugin_runner::loopback::packet_received();
             // Which family answered is read from the port it came back on, not
             // from `host-type` — the header is what the console calls itself and
             // the port is what the next datagram has to be aimed at.

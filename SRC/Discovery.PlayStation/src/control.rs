@@ -103,6 +103,7 @@ pub fn run_control_agent(mqtt_host: &str, mqtt_port: u16) {
     let root = format!("{}/", device_root());
     if let Err(e) = client.subscribe(filter.as_str(), rumqttc::QoS::AtLeastOnce) {
         eprintln!("❌ [PS-CTL] could not subscribe: {e}");
+        apk_plugin_runner::loopback::fatal(format!("control agent could not subscribe: {e}"));
         return;
     }
 
@@ -110,6 +111,7 @@ pub fn run_control_agent(mqtt_host: &str, mqtt_port: u16) {
         Ok(p) => p,
         Err(e) => {
             eprintln!("❌ [PS-CTL] could not bind a UDP socket: {e}");
+            apk_plugin_runner::loopback::fatal(format!("control agent could not bind a UDP socket: {e}"));
             return;
         }
     };
@@ -285,7 +287,9 @@ fn report(client: &rumqttc::Client, device: &str, field: &str, state: &str) {
     let Some(topic) = device_prefix(device).map(|prefix| format!("{prefix}/{field}")) else {
         return;
     };
-    let _ = client.publish(topic, rumqttc::QoS::AtLeastOnce, true, state.as_bytes());
+    apk_plugin_runner::loopback::published(
+        client.publish(topic, rumqttc::QoS::AtLeastOnce, true, state.as_bytes()).is_ok(),
+    );
 }
 
 #[cfg(test)]

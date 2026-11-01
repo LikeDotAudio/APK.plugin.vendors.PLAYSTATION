@@ -396,6 +396,7 @@ pub fn run_browse_agent(mqtt_host: &str, mqtt_port: u16, hosts: Option<&str>) {
         Ok(p) => p,
         Err(e) => {
             eprintln!("❌ [PLAYSTATION] could not bind a UDP socket: {e}");
+            apk_plugin_runner::loopback::fatal(format!("could not bind a UDP socket: {e}"));
             return;
         }
     };
@@ -523,11 +524,8 @@ pub fn run_browse_agent(mqtt_host: &str, mqtt_port: u16, hosts: Option<&str>) {
                 }
                 published.insert(topic.clone(), value.clone());
                 wrote += 1;
-                let _ = mqtt_client.publish(
-                    topic,
-                    rumqttc::QoS::AtLeastOnce,
-                    true,
-                    value.into_bytes(),
+                apk_plugin_runner::loopback::published(
+                    mqtt_client.publish(topic, rumqttc::QoS::AtLeastOnce, true, value.into_bytes()).is_ok(),
                 );
             }
 
@@ -591,6 +589,20 @@ pub fn run_browse_agent(mqtt_host: &str, mqtt_port: u16, hosts: Option<&str>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The manifest the binary compiles in parses, declares the loopback port
+    /// and lists the keys of config.ini's [playstation] it reads (ROAD-3478).
+    /// ONE KEY IS UNREAD, honestly: `enabled` — neither this crate nor the
+    /// runner reads it.
+    #[test]
+    fn the_compiled_in_manifest_parses_and_reads_every_config_key() {
+        let manifest = apkaudio_contracts::embedded_manifest!().expect("agent.toml parses");
+        assert_eq!(manifest.name, "playstation");
+        assert_eq!(manifest.telemetry_port, 8210);
+        let config = apk_plugin_runner::ini_to_json(include_str!("../config.ini"));
+        let keys: Vec<&str> = config["playstation"].as_object().unwrap().keys().map(String::as_str).collect();
+        assert_eq!(manifest.unread_config_keys(keys), Some(1), "[playstation] keys nothing reads: only `enabled`");
+    }
 
     /// RP-14: the cadences are config.ini keys, and the shipped values are the
     /// ones the wiki states.
