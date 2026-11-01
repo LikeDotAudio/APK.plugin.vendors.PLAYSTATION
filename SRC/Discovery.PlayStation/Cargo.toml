@@ -1,6 +1,6 @@
 [package]
 name = "apkaudio-playstation"
-version = "0.1.0"
+version = "2.0.0"
 edition = "2024"
 # Discovery AND control, in the pattern the Cast crate set. `ddp` is the wire
 # format — HTTP-shaped datagrams on UDP 9302 — `probe` is the socket work, and
