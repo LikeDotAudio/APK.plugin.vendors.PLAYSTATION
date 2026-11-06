@@ -550,6 +550,7 @@
           "wake": {
             "type": "_HighVisButton",
             "device_control": "Wake",
+            "momentary": true,
             "geometry": {
               "width": 90,
               "height": 36,
@@ -596,6 +597,7 @@
           "launch": {
             "type": "_HighVisButton",
             "device_control": "Launch",
+            "momentary": true,
             "geometry": {
               "width": 90,
               "height": 36,
