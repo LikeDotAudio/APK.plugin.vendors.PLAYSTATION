@@ -102,7 +102,7 @@ pub fn run_control_agent(mqtt_host: &str, mqtt_port: u16) {
     let filter = device_filter();
     let root = format!("{}/", device_root());
     if let Err(e) = client.subscribe(filter.as_str(), rumqttc::QoS::AtLeastOnce) {
-        eprintln!("❌ [PS-CTL] could not subscribe: {e}");
+        apk_plugin_runner::elog!(error, "❌ [PS-CTL] could not subscribe: {e}");
         apk_plugin_runner::loopback::fatal(format!("control agent could not subscribe: {e}"));
         return;
     }
@@ -110,7 +110,7 @@ pub fn run_control_agent(mqtt_host: &str, mqtt_port: u16) {
     let probe = match Probe::bind() {
         Ok(p) => p,
         Err(e) => {
-            eprintln!("❌ [PS-CTL] could not bind a UDP socket: {e}");
+            apk_plugin_runner::elog!(error, "❌ [PS-CTL] could not bind a UDP socket: {e}");
             apk_plugin_runner::loopback::fatal(format!("control agent could not bind a UDP socket: {e}"));
             return;
         }

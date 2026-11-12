@@ -155,7 +155,7 @@ impl Settings {
         if let Some(text) = std::env::var("APK_PLUGIN_CONFIG").ok().and_then(|p| std::fs::read_to_string(p).ok()) {
             match Settings::from_ini(&text) {
                 Ok(s) => return s,
-                Err(why) => eprintln!("⚠️  [PLAYSTATION] APK_PLUGIN_CONFIG: {why} — using the compiled-in config.ini"),
+                Err(why) => apk_plugin_runner::elog!(warn, "⚠️  [PLAYSTATION] APK_PLUGIN_CONFIG: {why} — using the compiled-in config.ini"),
             }
         }
         Settings::from_ini(CONFIG_INI).expect("the compiled-in config.ini declares every [playstation] key")
@@ -289,7 +289,7 @@ pub fn configured_targets(spec: Option<&str>) -> Vec<Ipv4Addr> {
         if !explicit.is_empty() {
             return explicit;
         }
-        eprintln!("   ⚠️  [PLAYSTATION] hosts={spec:?} named no usable address — falling back to this host's /24");
+        apk_plugin_runner::elog!(warn, "   ⚠️  [PLAYSTATION] hosts={spec:?} named no usable address — falling back to this host's /24");
     }
     match probe::local_ipv4() {
         Some(me) => probe::subnet_hosts(me),
@@ -395,7 +395,7 @@ pub fn run_browse_agent(mqtt_host: &str, mqtt_port: u16, hosts: Option<&str>) {
     let probe = match Probe::bind() {
         Ok(p) => p,
         Err(e) => {
-            eprintln!("❌ [PLAYSTATION] could not bind a UDP socket: {e}");
+            apk_plugin_runner::elog!(error, "❌ [PLAYSTATION] could not bind a UDP socket: {e}");
             apk_plugin_runner::loopback::fatal(format!("could not bind a UDP socket: {e}"));
             return;
         }
@@ -422,7 +422,7 @@ pub fn run_browse_agent(mqtt_host: &str, mqtt_port: u16, hosts: Option<&str>) {
             last_sweep = Some(Instant::now());
             let targets = configured_targets(spec.as_deref());
             if targets.is_empty() {
-                eprintln!("   ⚠️  [PLAYSTATION] no address to sweep — is there an IPv4 route?");
+                apk_plugin_runner::elog!(warn, "   ⚠️  [PLAYSTATION] no address to sweep — is there an IPv4 route?");
             }
             for found in probe.sweep(&targets, Duration::from_secs(2)) {
                 let Some(host_id) = found.response.host_id().map(str::to_string) else {
