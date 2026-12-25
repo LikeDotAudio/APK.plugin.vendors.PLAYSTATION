@@ -63,4 +63,73 @@ The binary is built on `apk-plugin-runner` (the `APK.plugin.SDK` repository). Th
 | Presence, retained | `APK.audio/Discovery/…/{deviceId}`: the status of each device | `DISCOVERY.Engine/SRC/RUNNER/src/presence/mod.rs:3` |
 | Device panels, retained | `APK.audio/System/Gui/Panels/<key>`, built from `gui/manifest.json` and its template | `DISCOVERY.Engine/SRC/RUNNER/src/panels.rs:92` |
 
+## Device keys and values
+
+`DEVICE_KEYS` in order (`SRC/Discovery.PlayStation/src/lib.rs:208`): `device`, `model`, `host_type`, `host_id`, `mac`, `vendor`, `address`, `firmware`, `power`, `running_app`, `running_app_id`, `rtt_ms`, `remote_play`, `rp_version`, `rp_reason`, `spotify_api`, `spotify_availability`, `spotify_signed_in`, `spotify_device_type`, `spotify_brand`, `spotify_model`, `spotify_version`, `spotify_device_id`, `request_port`, `protocol_version`, `status`, `last_online`, `online_since`. A missing value is `-`.
+
+| Key | Values | Kept by |
+|---|---|---|
+| `power` | `on`, `rest`, `unknown (<code>)`, `unreachable` | `SRC/Discovery.PlayStation/src/ddp.rs:117`, `src/lib.rs:340` |
+| `remote_play` | `closed`, `ready`, `ready (RP <version>)` | `SRC/Discovery.PlayStation/src/status.rs:146` |
+| `spotify_api`, `spotify_signed_in` | `yes`, `no`, `-` | `SRC/Discovery.PlayStation/src/lib.rs:351` |
+| `status` | `identified`, `unresponsive` | `SRC/Discovery.PlayStation/src/lib.rs:363` |
+| `last_command` | `wake sent`, `unreachable`, `needs a Remote Play session` | `SRC/Discovery.PlayStation/src/control.rs:260`, `:272`, `:276` |
+
+The control agent learns `address` and `host_type` from its own retained topics. A verb for a host with no address is dropped (`SRC/Discovery.PlayStation/src/control.rs:231`). The `<HOSTID>` part of the credential variable is upper case with `-` and `:` removed (`control.rs:77`).
+
+## DDP and HTTP details
+
+| Item | Contract | Kept by |
+|---|---|---|
+| `SRCH`, `WAKEUP`, `LAUNCH` headers | `device-discovery-protocol-version`; `WAKEUP` adds `client-type:vr`, `auth-type:R`, `model:w`, `app-type:r`, `user-credential` | `SRC/Discovery.PlayStation/src/ddp.rs:71`, `:83`, `:93` |
+| Reply headers read | `host-id`, `host-type`, `host-name`, `running-app-name`, `running-app-titleid`, `system-version`, `host-request-port`, `device-discovery-protocol-version` | `SRC/Discovery.PlayStation/src/ddp.rs:141` |
+| Spotify reply fields | `availability`, `activeUser`, `deviceID`, `deviceType`, `brandDisplayName`, `modelDisplayName`, `version` | `SRC/Discovery.PlayStation/src/status.rs:198` |
+| Remote Play headers | `rp-version`, `rp-application-reason` | `SRC/Discovery.PlayStation/src/status.rs:163` |
+| `hosts` grammar | comma list of IPv4 addresses or `a.b.c.0/24`; other prefix lengths are ignored; empty = this host's `/24` | `SRC/Discovery.PlayStation/src/probe.rs:103` |
+
+## Sighting
+
+Source `playstation`, key the host id, class `Games Console`, serial = MAC, `raw_idn` = host type, firmware, status `Identified` or `Unresponsive` (`SRC/Discovery.PlayStation/src/lib.rs:539`).
+
+## Exported API
+
+Crate `apkaudio_playstation`: modules `control`, `ddp`, `probe`, `status`, `self_test`; `run_browse_agent`, `run_control_agent`, `Settings`, `DEVICE_KEYS`, `attributes`, `configured_targets`, `decode_model`, `PROTO`, `CONFIG_INI`.
+
+## Exit codes of `--once`
+
+0 a console answered, 1 none answered, 2 no address or no socket (`SRC/Discovery.PlayStation/src/main.rs:126`).
+
+## Container and build
+
+| Item | Contract | Kept by |
+|---|---|---|
+| Compose | project `apk-audio`, service `playstation`, container `Plugin-PLAYSTATION`, profile `vendors`, extends `plugin-host` | `Docker/docker-compose.yml` |
+| Labels | `audio.apk.raise`, `audio.apk.serves`, `audio.apk.purpose` (with `.what`, `.why`) | `Docker/docker-compose.yml` |
+| From `plugin-host` | host network, all capabilities dropped, read-only root, `/tmp` tmpfs, volumes `apk-audio-logs` on `/logs` and `apk-audio-mac-lookup-cache` on `/var/lib/apkaudio/mac`, healthcheck `apk-plugin-health` | `DISCOVERY.Engine/Docker/plugin-base.yml` |
+| Environment from `plugin-host` | `MQTT_HOST` (from `APK_BAREMETAL_MQTT_HOST`, default `127.0.0.1`), `MQTT_PORT` (from `APK_BAREMETAL_MQTT_PORT`, default `1883`), `APK_MQTT_USERNAME`, `APK_MQTT_PASSWORD`, `APK_NODE`, `APK_IMAGE_REV` | `DISCOVERY.Engine/Docker/plugin-base.yml` |
+| CI | reusable workflow `APK.plugin.SDK/.github/workflows/plugin-ci.yml@sdk-v2.5` | `.github/workflows/ci.yml` |
+
+The compose file passes `APK_PLAYSTATION_HOSTS` and `APK_PLAYSTATION_CREDENTIAL` (`Docker/docker-compose.yml:43`).
+
+## Self-test checks
+
+`landing_spots_build`, `settings_parse`, `config_section_still_names_this_module`, `the_wake_datagram_carries_its_credential`, `an_http_reply_is_read`, `the_sweep_has_somewhere_to_look` (`SRC/Discovery.PlayStation/src/self_test.rs:44`).
+
+## Log lines and problem records (shared runner)
+
+| Topic | Retained | Content | Kept by (engine tree) |
+|---|---|---|---|
+| `APK.audio/System/Log/playstation/{level}` | no | contract `LogLine` | `DISCOVERY.Engine/SRC/RUNNER/src/report.rs:5`, `:273` |
+| `APK.audio/System/Problems/playstation/{key}` | yes, cleared when the fault ends | contract `ProblemRecord` | `DISCOVERY.Engine/SRC/RUNNER/src/report.rs:177`, `:185` |
+
+## Audit coverage
+
+Line-by-line contract audit. Blank lines, punctuation-only lines, comment lines, Rust `use` lines and `#[cfg(test)]` modules were filtered out before reading; their contents are not audited.
+
+Read: `Docker/docker-compose.yml`, `.github/workflows/ci.yml`, in `SRC/Discovery.PlayStation/`: `Cargo.toml`, `agent.toml`, `config.ini`, `gui/manifest.json`, `src/control.rs`, `ddp.rs`, `lib.rs`, `main.rs`, `probe.rs`, `self_test.rs`, `status.rs`.
+
+Not read: the panel template `gui/playstation/playstation.json`, `README.md` and other `Documentation/` pages, lock files, pictures, `.gitignore`.
+
+The runner line references under `DISCOVERY.Engine/SRC/RUNNER/` belong to another repository. Only those lines and their neighbours were checked, not that whole source.
+
 *Part of APK.audio. MIT Licence.*
